@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fazo — chat, lenta va ta'lim bir joyda</title>
 <meta name="description" content="Fazo — chatlar, lenta va 39 ta fan bo'yicha interaktiv darslar bitta ilovada.">
-<meta name="theme-color" content="#07080c">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#959baa">
 <meta property="og:title" content="Fazo — chat, lenta va ta'lim bir joyda">
 <meta property="og:description" content="Muloqot, kontent va bilim uchun yangi fazo.">
 <meta property="og:image" content="/assets/img/app-icon.png">
@@ -14,7 +13,7 @@
 <link rel="apple-touch-icon" href="/assets/img/app-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Unbounded:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/site.css">
 <script>document.documentElement.classList.add('js')</script>
 <script type="importmap">{"imports":{"three":"/assets/js/vendor/three.module.min.js"}}</script>
@@ -24,18 +23,30 @@
 
 <div class="loader" id="loader" aria-hidden="true">
   <div class="loader-in">
-    <div class="loader-bar" id="loader-bar">[------------------------]</div>
-    <div class="loader-pct"><span id="loader-pct">000</span> / 100</div>
+    <div class="loader-bar" id="loader-bar">----------</div>
+    <div class="loader-pct"><span id="loader-pct">000</span></div>
   </div>
 </div>
 
 <canvas id="gl" aria-hidden="true"></canvas>
-<div class="vignette" aria-hidden="true"></div>
-<div class="grain" aria-hidden="true"></div>
+<svg id="tag-lines" aria-hidden="true"></svg>
+<div id="tags" aria-hidden="true">
+  <div class="tag" data-k="0" data-ax="-0.55" data-ay="0.95" data-az="0.4" data-dx="-36" data-dy="-64"><b>FAZO_00</b><span data-i18n="tag.app">Talabalar ilovasi</span></div>
+  <div class="tag" data-k="0" data-ax="0.9" data-ay="0.35" data-az="0.4" data-dx="80" data-dy="-26"><b>LAT 40.53</b><span>LON 70.94</span></div>
+  <div class="tag" data-k="0" data-ax="0.55" data-ay="-0.95" data-az="0.4" data-dx="60" data-dy="70"><b>V 1.0.3</b><span data-i18n="tag.scroll">Pastga suring</span></div>
 
-<!-- HUD -->
+  <div class="tag" data-k="1" data-ax="-0.55" data-ay="1.2" data-az="1" data-dx="-40" data-dy="-58"><b>FEATURE_01</b><span data-i18n="c1.label">Suhbatlar</span></div>
+  <div class="tag" data-k="1" data-ax="0.7" data-ay="0.2" data-az="1" data-dx="70" data-dy="-20"><b>MSG&nbsp;&nbsp;VOICE</b><span>+ VIDEO</span></div>
+  <div class="tag" data-k="2" data-ax="-0.55" data-ay="1.2" data-az="1" data-dx="-40" data-dy="-58"><b>FEATURE_02</b><span data-i18n="c2.label">Lenta</span></div>
+  <div class="tag" data-k="2" data-ax="0.7" data-ay="0.2" data-az="1" data-dx="70" data-dy="-20"><b>MODE&nbsp;&nbsp;FOR YOU</b><span>+ FOLLOWING</span></div>
+  <div class="tag" data-k="3" data-ax="-0.55" data-ay="1.2" data-az="1" data-dx="-40" data-dy="-58"><b>FEATURE_03</b><span data-i18n="c3.label">Ta'lim</span></div>
+  <div class="tag" data-k="3" data-ax="0.7" data-ay="0.2" data-az="1" data-dx="70" data-dy="-20"><b>SUBJ&nbsp;&nbsp;39</b><span>LANG&nbsp;&nbsp;6</span></div>
+  <div class="tag" data-k="4" data-ax="-0.55" data-ay="1.2" data-az="1" data-dx="-40" data-dy="-58"><b>FEATURE_04</b><span data-i18n="c4.label">Profil</span></div>
+  <div class="tag" data-k="4" data-ax="0.7" data-ay="0.2" data-az="1" data-dx="70" data-dy="-20"><b>PLAN&nbsp;&nbsp;PREMIUM</b><span>+ GIFTS</span></div>
+</div>
+
 <header class="hud-top">
-  <a class="brand" href="#top" aria-label="Fazo"><img src="/assets/img/fazo-ring.svg" alt="" width="22" height="22"><span>FAZO</span></a>
+  <a class="brand" href="#top" aria-label="Fazo"><img src="/assets/img/fazo-ring.svg" alt="" width="34" height="34"><span>FAZO</span></a>
   <nav class="hud-nav" aria-label="Main">
     <a href="#chats" data-i18n="nav.features">Imkoniyatlar</a>
     <a href="#download" data-i18n="nav.download">Yuklab olish</a>
@@ -47,9 +58,7 @@
 <div class="hud-bottom" aria-hidden="true">
   <div class="hud-ch"><span id="hud-idx">00</span><span class="sep">/05</span><span id="hud-name">Fazo</span></div>
   <div class="hud-progress"><i id="hud-bar"></i></div>
-  <div class="hud-coords" id="coords">X 0.00 Y 0.00 Z 7.20</div>
 </div>
-<div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
 <main id="main">
   <section class="ch intro" id="top" data-ch>
@@ -57,9 +66,11 @@
       <div class="label"><span class="idx">[ 00 ]</span><span data-i18n="hero.label" data-name>Fazo</span></div>
       <h1 data-scr data-i18n="hero.t">Muloqot, kontent va bilim uchun yangi fazo.</h1>
       <p data-i18n="hero.sub">Talabalar uchun ijtimoiy ilova — chatlar, lenta va 39 ta fan bitta joyda.</p>
-      <div class="stores" data-stores></div>
+      <div class="links">
+        <a class="blink" href="https://play.google.com/store/apps/details?id=com.fazo.android" target="_blank" rel="noopener">Google Play ↗</a>
+        <span class="blink soon">App Store · <span data-i18n="s.soon">Tez orada</span></span>
+      </div>
     </div>
-    <div class="scroll-hint" aria-hidden="true"><span data-i18n="hero.scroll">Pastga suring</span><i></i></div>
   </section>
 
   <section class="ch left" id="chats" data-ch>
@@ -67,7 +78,6 @@
       <div class="label"><span class="idx">[ 01 ]</span><span data-i18n="c1.label" data-name>Suhbatlar</span></div>
       <h2 data-scr data-i18n="c1.t">Barcha chatlaringiz bir joyda</h2>
       <p data-i18n="c1.p">Shaxsiy chatlar, guruhlar va kanallar. Ovozli va video xabarlar, fayllar va reaksiyalar.</p>
-      <ul><li data-i18n="c1.l1">Ovozli va dumaloq video xabarlar</li><li data-i18n="c1.l2">Guruhlar, kanallar va hikoyalar</li><li data-i18n="c1.l3">Qurilmalar bo'yicha xavfsiz sessiyalar</li></ul>
     </div>
     <img class="fallback-shot" src="/assets/img/screen-chat.jpg" alt="" loading="lazy" width="620" height="1347">
   </section>
@@ -77,7 +87,6 @@
       <div class="label"><span class="idx">[ 02 ]</span><span data-i18n="c2.label" data-name>Lenta</span></div>
       <h2 data-scr data-i18n="c2.t">Qiziqarli kontent bir lentada</h2>
       <p data-i18n="c2.p">Kuzatayotganlaringizning post va qisqa videolari hamda sizga mos tavsiyalar.</p>
-      <ul><li data-i18n="c2.l1">«Siz uchun» va «Obunalar» lentalari</li><li data-i18n="c2.l2">Layk, izoh va ulashish</li><li data-i18n="c2.l3">Yopiq profil va obuna so'rovlari</li></ul>
     </div>
     <img class="fallback-shot" src="/assets/img/screen-feed.jpg" alt="" loading="lazy" width="620" height="1347">
   </section>
@@ -86,8 +95,7 @@
     <div class="txt">
       <div class="label"><span class="idx">[ 03 ]</span><span data-i18n="c3.label" data-name>Ta'lim</span></div>
       <h2 data-scr data-i18n="c3.t">Bilim olish endi oson</h2>
-      <p data-i18n="c3.p">39 ta fan — kimyo, biologiya, algebra, fizika, dasturlash va boshqalar.</p>
-      <ul><li data-i18n="c3.l1">Interaktiv laboratoriyalar va simulyatsiyalar</li><li data-i18n="c3.l2">Testlar va xatolar ustida ishlash</li><li data-i18n="c3.l3">6 tilda darslar</li></ul>
+      <p data-i18n="c3.p">39 ta fan — kimyo, biologiya, algebra, fizika, dasturlash va boshqalar. Interaktiv laboratoriyalar va testlar.</p>
     </div>
     <img class="fallback-shot" src="/assets/img/screen-study.jpg" alt="" loading="lazy" width="620" height="1347">
   </section>
@@ -97,7 +105,6 @@
       <div class="label"><span class="idx">[ 04 ]</span><span data-i18n="c4.label" data-name>Profil</span></div>
       <h2 data-scr data-i18n="c4.t">O'z uslubingizni yarating</h2>
       <p data-i18n="c4.p">Shaxsiy profil, sovg'alar, nishonlar va Fazo Premium.</p>
-      <ul><li data-i18n="c4.l1">Noyob username va nishonlar</li><li data-i18n="c4.l2">Sovg'alar va kolleksiyalar</li><li data-i18n="c4.l3">Fazo Premium imkoniyatlari</li></ul>
     </div>
     <img class="fallback-shot" src="/assets/img/screen-profile.jpg" alt="" loading="lazy" width="620" height="1347">
   </section>
@@ -107,28 +114,26 @@
       <div class="label"><span class="idx">[ 05 ]</span><span data-i18n="dl.label" data-name>Yuklab olish</span></div>
       <h2 data-scr data-i18n="dl.t">Fazoga qo'shiling.</h2>
       <p data-i18n="dl.p">Bepul. Android va iPhone uchun.</p>
-      <div class="stores" data-stores></div>
     </div>
-    <footer class="foot" id="contact">
-      <div><span class="k" data-i18n="foot.contact">Aloqa</span><a href="mailto:fazostudy@gmail.com">fazostudy@gmail.com</a></div>
-      <div><span class="k" data-i18n="foot.company">Kompaniya</span><span>«FAZO MZ» MCHJ</span></div>
-      <div><span class="k" data-i18n="foot.loc">Manzil</span><span data-i18n="foot.address">Qo'qon, Farg'ona viloyati</span></div>
-      <div><span class="k" data-i18n="foot.legal">Hujjatlar</span><a href="/security/" data-i18n="foot.privacy">Maxfiylik siyosati</a></div>
-      <div class="copy">© 2026 FAZO</div>
-    </footer>
+    <div class="carousel" role="group" aria-label="Download">
+      <button type="button" class="arrow prev" aria-label="Previous"><svg viewBox="0 0 60 12" aria-hidden="true"><path d="M60 11H2L12 1"/></svg></button>
+      <div class="items" id="store-items">
+        <a class="item" data-i="0" href="https://play.google.com/store/apps/details?id=com.fazo.android" target="_blank" rel="noopener"><span class="nm">Google Play</span><small data-i18n="s.get">Yuklab oling</small></a>
+        <span class="item soon" data-i="1" aria-disabled="true"><span class="nm">App Store</span><small data-i18n="s.soon">Tez orada</small></span>
+        <a class="item" data-i="2" href="mailto:fazostudy@gmail.com"><span class="nm">Email</span><small>fazostudy@gmail.com</small></a>
+      </div>
+      <button type="button" class="arrow next" aria-label="Next"><svg viewBox="0 0 60 12" aria-hidden="true"><path d="M0 11h58L48 1"/></svg></button>
+    </div>
   </section>
 </main>
 
-<template id="store-buttons">
-  <a class="store" href="https://play.google.com/store/apps/details?id=com.fazo.android" target="_blank" rel="noopener">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 1.8c-.3.3-.4.7-.4 1.3v17.8c0 .5.1.9.4 1.2l10-10.1zm13.4 13.6-3.4-3.4L17 8.6l4 2.3c1.1.6 1.1 1.7 0 2.3zM17 15.4 13.6 12 3.6 22.1c.4.4 1 .4 1.7 0zM17 8.6 5.3 1.9c-.7-.4-1.3-.4-1.7 0l10 10.1z"/></svg>
-    <span class="s-t"><small data-i18n="s.get">Yuklab oling</small><b>Google Play</b></span><span class="arr" aria-hidden="true">↗</span>
-  </a>
-  <span class="store soon" aria-disabled="true">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.3-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.6-1-2.5-4Zm-2.5-7.6c.7-.9 1.2-2 1-3.2-1 .1-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4Z"/></svg>
-    <span class="s-t"><small data-i18n="s.soon">Tez orada</small><b>App Store</b></span>
-  </span>
-</template>
+<footer class="foot" id="contact">
+  <div><span class="k" data-i18n="foot.contact">Aloqa</span><a href="mailto:fazostudy@gmail.com">fazostudy@gmail.com</a></div>
+  <div><span class="k" data-i18n="foot.company">Kompaniya</span><span>«FAZO MZ» MCHJ</span></div>
+  <div><span class="k" data-i18n="foot.loc">Manzil</span><span data-i18n="foot.address">Qo'qon, Farg'ona viloyati</span></div>
+  <div><span class="k" data-i18n="foot.legal">Hujjatlar</span><a href="/security/" data-i18n="foot.privacy">Maxfiylik siyosati</a></div>
+  <div class="copy">© 2026 FAZO</div>
+</footer>
 
 <script src="/assets/js/main.js"></script>
 <script type="module" src="/assets/js/scene.js"></script>

@@ -6,7 +6,7 @@
   var T = { uz: {},
     ru: {
       "skip": "Перейти к содержимому", "nav.features": "Возможности", "nav.download": "Скачать",
-      "hero.label": "Fazo", "hero.t": "Новое пространство для общения, контента и знаний.",
+      "tag.app": "Приложение для студентов", "tag.scroll": "Листайте вниз", "hero.label": "Fazo", "hero.t": "Новое пространство для общения, контента и знаний.",
       "hero.sub": "Социальное приложение для студентов — чаты, лента и 39 предметов в одном месте.", "hero.scroll": "Листайте вниз",
       "c1.label": "Чаты", "c1.t": "Все ваши чаты в одном месте",
       "c1.p": "Личные чаты, группы и каналы. Голосовые и видеосообщения, файлы и реакции.",
@@ -15,7 +15,7 @@
       "c2.p": "Посты и короткие видео от тех, на кого вы подписаны, и персональные рекомендации.",
       "c2.l1": "Ленты «Для вас» и «Подписки»", "c2.l2": "Лайки, комментарии и репосты", "c2.l3": "Закрытый профиль и заявки на подписку",
       "c3.label": "Учёба", "c3.t": "Учиться стало проще",
-      "c3.p": "39 предметов — химия, биология, алгебра, физика, программирование и другие.",
+      "c3.p": "39 предметов — химия, биология, алгебра, физика, программирование и другие. Интерактивные лаборатории и тесты.",
       "c3.l1": "Интерактивные лаборатории и симуляции", "c3.l2": "Тесты и работа над ошибками", "c3.l3": "Уроки на 6 языках",
       "c4.label": "Профиль", "c4.t": "Создайте свой стиль",
       "c4.p": "Личный профиль, подарки, значки и Fazo Premium.",
@@ -26,7 +26,7 @@
     },
     en: {
       "skip": "Skip to content", "nav.features": "Features", "nav.download": "Download",
-      "hero.label": "Fazo", "hero.t": "A new space for messaging, content and learning.",
+      "tag.app": "The student app", "tag.scroll": "Scroll down", "hero.label": "Fazo", "hero.t": "A new space for messaging, content and learning.",
       "hero.sub": "The social app for students — chats, a feed and 39 subjects in one place.", "hero.scroll": "Scroll down",
       "c1.label": "Chats", "c1.t": "All your chats in one place",
       "c1.p": "Private chats, groups and channels. Voice and video messages, files and reactions.",
@@ -35,7 +35,7 @@
       "c2.p": "Posts and short videos from people you follow, plus picks made for you.",
       "c2.l1": "“For you” and “Following” feeds", "c2.l2": "Likes, comments and sharing", "c2.l3": "Private profiles and follow requests",
       "c3.label": "Study", "c3.t": "Learning made easy",
-      "c3.p": "39 subjects — chemistry, biology, algebra, physics, programming and more.",
+      "c3.p": "39 subjects — chemistry, biology, algebra, physics, programming and more. Interactive labs and tests.",
       "c3.l1": "Interactive labs and simulations", "c3.l2": "Tests and mistake review", "c3.l3": "Lessons in 6 languages",
       "c4.label": "Profile", "c4.t": "Make it your own",
       "c4.p": "A personal profile, gifts, badges and Fazo Premium.",
@@ -134,13 +134,14 @@
   onScroll();
 
   /* ---------- loader ---------- */
-  var lb = document.getElementById('loader-bar'), lp = document.getElementById('loader-pct'), CELLS = 24, shown = 0, target = 0, done = false;
+  var lb = document.getElementById('loader-bar'), lp = document.getElementById('loader-pct'), shown = 0, target = 0, done = false, tick = 0;
+  var PAT = '-==++==---';
   function paint() {
-    shown += (target - shown) * 0.18;
+    shown += (target - shown) * 0.15;
     if (target - shown < 0.4) shown = target;
-    var f = Math.round(shown / 100 * CELLS), s = '';
-    for (var i = 0; i < CELLS; i++) s += i < f - 1 ? '=' : i === f - 1 ? '+' : '-';
-    lb.textContent = '[' + s + ']';
+    tick++;
+    var o = Math.floor(tick / 5) % PAT.length;
+    lb.textContent = PAT.slice(o) + PAT.slice(0, o);
     lp.textContent = ('00' + Math.round(shown)).slice(-3);
     if (shown < 100) requestAnimationFrame(paint);
     else finish();
@@ -154,6 +155,20 @@
   addEventListener('fazo:ready', function () { target = 100; });
   addEventListener('fazo:fail', function () { target = 100; });
   requestAnimationFrame(paint);
+  /* ---------- store carousel ---------- */
+  var items = Array.prototype.slice.call(document.querySelectorAll('#store-items .item')), cur = 0;
+  function show(i) {
+    cur = (i + items.length) % items.length;
+    items.forEach(function (it, j) { it.classList.toggle('on', j === cur); if (it.tagName === 'A') it.tabIndex = j === cur ? 0 : -1; });
+    window.fazoStore = cur;
+    dispatchEvent(new CustomEvent('fazo:store', { detail: cur }));
+  }
+  var prev = document.querySelector('.carousel .prev'), next = document.querySelector('.carousel .next');
+  if (prev) prev.addEventListener('click', function () { show(cur - 1); });
+  if (next) next.addEventListener('click', function () { show(cur + 1); });
+  items.forEach(function (it, j) { it.addEventListener('click', function (e) { if (j !== cur) { e.preventDefault(); show(j); } }); });
+  if (items.length) show(0);
+
   // never trap visitors behind the loader
   setTimeout(function () { target = 100; }, 9000);
 })();
