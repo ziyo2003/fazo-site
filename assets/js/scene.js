@@ -46,20 +46,34 @@ varying float vA;
 void main(){ gl_FragColor=vec4(vec3(.75,.85,1.)*1.6,vA); }`;
 const GLOW_VS = /* glsl */`
 attribute vec3 aB; attribute float aR;
-uniform float uMix; uniform float uTime; uniform float uSize; uniform float uScale; uniform vec3 uMouse; uniform float uPush;
+uniform float uMix; uniform float uTime; uniform float uSize; uniform float uScale; uniform vec3 uMouse; uniform float uPush; uniform float uFlow;
 varying float vA;
+vec3 flow(vec3 p, float t){
+  return vec3(sin(p.y*2.7+t*.9)+sin(p.z*3.1-t*.6), sin(p.z*2.3+t*.7)+sin(p.x*2.9+t*.8), sin(p.x*2.1-t*.5)+sin(p.y*3.3+t*.4));
+}
 void main(){
   float m=smoothstep(0.,1.,clamp(uMix*1.5-aR*.5,0.,1.));
-  vec3 p=mix(position,aB,m);
+  vec3 base=mix(position,aB,m);
+  vec3 p=base;
   p+=normalize(vec3(sin(aR*91.7),cos(aR*47.3),sin(aR*13.1+1.)))*sin(m*3.14159)*.7;
-  p+=vec3(sin(uTime*.7+aR*30.),cos(uTime*.6+aR*20.),sin(uTime*.5+aR*10.))*.01;
+  // breathing + slow internal currents
+  p*=1.+sin(uTime*.8)*.012;
+  p+=flow(base*1.3+aR*.5,uTime*.6)*.022*uFlow;
+  // ~18% of particles peel off, drift away on the current and fade, then re-form
+  float shed=step(.82,fract(aR*7.31));
+  float ph=fract(uTime*(.05+fract(aR*13.7)*.08)+aR*5.3);
+  vec3 dir=normalize(vec3(base.xy*.9+vec2(sin(aR*40.),cos(aR*33.))*.6, (fract(aR*3.7)-.5)*1.6)+1e-4);
+  p+=shed*(dir*ph*1.6+flow(base+ph*2.,uTime*.4)*ph*.35)*uFlow;
+  float fade=mix(1.,1.-smoothstep(.35,1.,ph),shed);
+  // cursor push
   vec2 dm=p.xy-uMouse.xy; float rr=dot(dm,dm);
   float f=exp(-rr/.28)*uPush;
   p.xy+=normalize(dm+1e-4)*f*(.55+aR*.5);
   p.z+=f*(aR-.5)*1.4;
   vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
-  gl_PointSize=uSize*(.5+aR)*uScale/-mv.z*(1.+f*.6);
-  vA=(.6+.4*sin(uTime*2.+aR*60.))*(1.+f*.8);
+  float tw=.55+.45*sin(uTime*(1.5+aR*3.)+aR*60.);
+  gl_PointSize=uSize*(.45+aR*.9)*uScale/-mv.z*(1.+f*.6)*mix(1.,.7,shed*ph);
+  vA=tw*fade*(1.+f*.8)*(.75+.25*clamp(p.z*1.5+.5,0.,1.));
 }`;
 const GLOW_FS = /* glsl */`
 uniform vec3 uColor; uniform float uOpacity; varying float vA;
@@ -126,7 +140,7 @@ try {
 
 function start() {
   const small = Math.min(innerWidth, innerHeight) < 700;
-  const DPR = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
+  const DPR = Math.min(devicePixelRatio || 1, small ? 1.3 : 1.75);
   renderer.setPixelRatio(DPR);
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -141,7 +155,7 @@ function start() {
   const SUN = new THREE.Vector3(6, 3.5, 4).normalize();
   const sun = new THREE.DirectionalLight(0xfff6ee, 4.2); sun.position.copy(SUN).multiplyScalar(10); scene.add(sun, sun.target);
   // soft self-shadowing on the craft and phones; the shadow box follows the active chapter
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !small; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   sun.castShadow = true; sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 40 });
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
@@ -214,7 +228,7 @@ function start() {
   function glowMat(size, color, opacity = 1) {
     return new THREE.ShaderMaterial({
       vertexShader: GLOW_VS, fragmentShader: GLOW_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uTime, uScale, uMouse: { value: new THREE.Vector3(99, 99, 0) }, uPush: { value: 0 }, uMix: { value: 0 }, uSize: { value: size }, uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity } }
+      uniforms: { uTime, uScale, uFlow: { value: still ? 0 : 1 }, uMouse: { value: new THREE.Vector3(99, 99, 0) }, uPush: { value: 0 }, uMix: { value: 0 }, uSize: { value: size }, uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity } }
     });
   }
   function glowPoints(A, B, size, color, opacity) {
@@ -226,7 +240,7 @@ function start() {
     const p = new THREE.Points(g, glowMat(size, color, opacity)); p.frustumCulled = false;
     return p;
   }
-  function iconPoints(draw, n, size = 2.6, thick = 0.3) {
+  function iconPoints(draw, n, size = 2.6, thick = 0.5) {
     const S = 220, c = document.createElement('canvas'), b = document.createElement('canvas');
     c.width = c.height = b.width = b.height = S;
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.lineJoin = x.lineCap = 'round';
@@ -282,7 +296,8 @@ function start() {
   sunSprite.position.copy(SUN).multiplyScalar(110); sunSprite.scale.setScalar(60); sky.add(sunSprite);
 
   /* ---------- textures & models ---------- */
-  const T = { jup: tex('/assets/img/planets/jupiter.jpg'), mars: tex('/assets/img/planets/mars.jpg'), earth: tex('/assets/img/planets/earth.jpg'), clouds: tex('/assets/img/planets/earth-clouds.jpg', false) };
+  const SFX = small ? '-2k' : '';
+  const T = { jup: tex('/assets/img/planets/jupiter.jpg'), mars: tex(`/assets/img/planets/mars${SFX}.jpg`), earth: tex(`/assets/img/planets/earth${SFX}.jpg`), clouds: tex(`/assets/img/planets/earth-clouds${small ? '-1k' : ''}.jpg`, false) };
   const SHOTS = ['/assets/img/screen-chat.jpg', '/assets/img/screen-feed.jpg', '/assets/img/screen-study.jpg', '/assets/img/screen-profile.jpg'].map(s => tex(s));
   const MODELS = [
     ['/assets/models/tdrs.glb', 3.6, [0.25, -0.5, 0.1]],
@@ -422,14 +437,14 @@ function start() {
   const rocket = model('/assets/models/saturn-v.glb', 3.1, [0, 0, 0], 0.8);
   const PLAY = 'M3.6 1.8c-.3.3-.4.7-.4 1.3v17.8c0 .5.1.9.4 1.2l10-10.1zm13.4 13.6-3.4-3.4L17 8.6l4 2.3c1.1.6 1.1 1.7 0 2.3zM17 15.4 13.6 12 3.6 22.1c.4.4 1 .4 1.7 0zM17 8.6 5.3 1.9c-.7-.4-1.3-.4-1.7 0l10 10.1z';
   const APPLE = 'M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.3-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.6-1-2.5-4Zm-2.5-7.6c.7-.9 1.2-2 1-3.2-1 .1-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4Z';
-  const NP = small ? 9000 : 16000;
+  const NP = small ? 12000 : 26000;
   const SHAPES = [
     iconPoints(x => x.fill(new Path2D(PLAY)), NP),
     iconPoints(x => { x.translate(0.4, 0); x.fill(new Path2D(APPLE)); }, NP),
     iconPoints(x => { x.font = '700 21px "Unbounded", "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('@', 12, 12.5); }, NP),
     iconPoints(x => { x.lineWidth = 2.4; x.beginPath(); x.roundRect(2.5, 5, 19, 14, 2.2); x.stroke(); x.beginPath(); x.moveTo(3.6, 6.4); x.lineTo(12, 13); x.lineTo(20.4, 6.4); x.stroke(); }, NP)
   ];
-  const store = glowPoints(SHAPES[0].slice(), SHAPES[0].slice(), 0.022, '#f2f4f8', 0.75);
+  const store = glowPoints(SHAPES[0].slice(), SHAPES[0].slice(), 0.017, '#f2f4f8', 0.9);
   store.position.y = 0.9;
   finale.add(mars, rocket, store);
   scene.add(finale);
@@ -448,7 +463,7 @@ function start() {
   const composer = new EffectComposer(renderer);
   composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.4, 0.9);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight).multiplyScalar(small ? 0.5 : 1), 0.4, 0.4, 0.9);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const fx = new ShaderPass(FX); composer.addPass(fx);
@@ -490,7 +505,8 @@ function start() {
     }
     return 0;
   }
-  const ease = x => { x = THREE.MathUtils.clamp((x - 0.12) / 0.76, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  // no dead zones: the camera always moves while the page scrolls
+  const ease = x => { x = THREE.MathUtils.clamp(x, 0, 1); const s3 = x * x * (3 - 2 * x); return mobile ? THREE.MathUtils.lerp(x, s3, 0.5) : s3; };
   const goalP = new THREE.Vector3(), goalT = new THREE.Vector3();
   function goal(p) {
     const i = Math.min(Math.floor(p), K.length - 2), f = ease(p - i);
@@ -550,7 +566,12 @@ function start() {
     }, { passive: true });
     addEventListener('pointerdown', e => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); poke = 1.6; if (e.pointerType !== 'mouse') touchHold = 3.5; }, { passive: true });
   }
+  // iOS/Android fire resize when the URL bar collapses mid-scroll; reallocating the
+  // render targets then stalls the page. Ignore pure height jitter on touch screens.
+  let lastW = innerWidth, lastH = innerHeight;
   addEventListener('resize', () => {
+    if (!fine && innerWidth === lastW && Math.abs(innerHeight - lastH) < 180) return;
+    lastW = innerWidth; lastH = innerHeight;
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight, false);
     composer.setSize(innerWidth, innerHeight); bloom.resolution.set(innerWidth, innerHeight);
@@ -610,7 +631,7 @@ function start() {
     touchHold = Math.max(0, touchHold - dt);
     if (hoverT && hover < 0.05 && window.fazoAudio) fazoAudio.blip(true);
     hover += (hoverT - hover) * (1 - Math.exp(-dt * (hoverT ? 3 : 2)));
-    document.body.style.cursor = hoverT ? 'pointer' : '';
+    if ((hoverT === 1) !== (document.body.style.cursor === 'pointer')) document.body.style.cursor = hoverT ? 'pointer' : '';
     const body = fz.userData.body;
     spin += dt * 0.03 * (1 - hover);
     // face Uzbekistan toward the camera (camera sits a little left of the planet)
