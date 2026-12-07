@@ -100,6 +100,67 @@
     o.connect(og); og.connect(bus); og.connect(rev); o.start(t + 1.5); o.stop(t + 2.9);
   }
 
+  /* ---------- per-chapter sounds ---------- */
+  function tone(f, t, dur, vol, type, dest) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || bus); o.start(t); o.stop(t + dur + 0.02);
+    return o;
+  }
+  function burst(t, dur, freq, q, vol, type, p) {
+    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), pn = pan(p || 0);
+    s.buffer = white; f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(pn); pn.connect(bus); s.start(t, Math.random() * 3); s.stop(t + dur + 0.02);
+    return f;
+  }
+  var CH = [
+    // 0 — Earth: deep low swell
+    function (t) {
+      var o = tone(55, t + 0.2, 2.6, 0.22, 'sine'); o.frequency.exponentialRampToValueAtTime(41, t + 2.6);
+      tone(110, t + 0.2, 2.2, 0.05, 'sine', rev);
+    },
+    // 1 — chats: soft keyboard taps, then a "message sent" pop
+    function (t) {
+      for (var i = 0; i < 6; i++) burst(t + 0.25 + i * (0.085 + Math.random() * 0.05), 0.03, 3800 + Math.random() * 1500, 4, 0.09, 'bandpass', (Math.random() - 0.5) * 0.6);
+      var tt = t + 0.95, o = tone(880, tt, 0.22, 0.12, 'sine');
+      o.frequency.exponentialRampToValueAtTime(1480, tt + 0.07);
+      tone(1760, tt + 0.03, 0.12, 0.03, 'sine', rev);
+    },
+    // 2 — feed: finger swipe, then a double "like" tap
+    function (t) {
+      var f = burst(t + 0.25, 0.32, 1500, 1.2, 0.16, 'bandpass', -0.4);
+      f.frequency.setValueAtTime(900, t + 0.25); f.frequency.exponentialRampToValueAtTime(4200, t + 0.5);
+      tone(660, t + 0.75, 0.09, 0.1, 'triangle'); tone(990, t + 0.86, 0.14, 0.1, 'triangle');
+      tone(1980, t + 0.86, 0.3, 0.02, 'sine', rev);
+    },
+    // 3 — study: page flip, then a small bell
+    function (t) {
+      var f = burst(t + 0.2, 0.28, 2600, 0.6, 0.14, 'highpass', 0.3);
+      f.frequency.setValueAtTime(5200, t + 0.2); f.frequency.exponentialRampToValueAtTime(1400, t + 0.45);
+      burst(t + 0.47, 0.05, 1800, 2, 0.08, 'bandpass', 0.3);
+      [1046.5, 2093, 3140].forEach(function (fr, i) { tone(fr, t + 0.7, 2.2 - i * 0.5, [0.06, 0.025, 0.012][i], 'sine', i ? rev : bus); });
+    },
+    // 4 — profile: gift-box shimmer
+    function (t) {
+      [1318.5, 1568, 1975.5, 2637, 3136].forEach(function (fr, i) { tone(fr, t + 0.3 + i * 0.07, 1.2, 0.035, 'sine', i % 2 ? rev : bus); });
+      burst(t + 0.25, 0.6, 7000, 0.8, 0.03, 'highpass', 0);
+    },
+    // 5 — download: rocket ignition rumble
+    function (t) {
+      var s = src(brown), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = 'lowpass'; f.frequency.setValueAtTime(80, t); f.frequency.exponentialRampToValueAtTime(700, t + 0.8); f.frequency.exponentialRampToValueAtTime(120, t + 3.2);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.8, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
+      s.connect(f); f.connect(g); g.connect(bus); g.connect(rev); s.start(t); s.stop(t + 3.5);
+      burst(t + 0.05, 0.6, 2500, 0.5, 0.06, 'bandpass', 0);
+    }
+  ];
+  function chapter(i) {
+    if (!api.on || !CH[i]) return;
+    CH[i](ctx.currentTime);
+  }
+
   function set(v) {
     v = !!v;
     if (v && !ctx) { try { init(); } catch (e) { return; } }
@@ -115,9 +176,9 @@
 
   api.set = set;
   api.toggle = function () { set(!api.on); };
-  api.whoosh = whoosh; api.blip = blip; api.warp = warp;
+  api.whoosh = whoosh; api.blip = blip; api.warp = warp; api.chapter = chapter;
 
-  addEventListener('fazo:chapter', function () { whoosh(1); });
+  addEventListener('fazo:chapter', function (e) { whoosh(0.7); chapter(e.detail | 0); });
   document.addEventListener('visibilitychange', function () {
     if (!ctx || !api.on) return;
     if (document.hidden) ctx.suspend(); else ctx.resume();

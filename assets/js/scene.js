@@ -150,7 +150,7 @@ function start() {
   const texLoader = new THREE.TextureLoader(manager);
   const draco = new DRACOLoader(manager); draco.setDecoderPath('/assets/js/vendor/jsm/libs/draco/gltf/'); draco.setDecoderConfig({ type: 'wasm' });
   const gltf = new GLTFLoader(manager); gltf.setDRACOLoader(draco);
-  const tex = (src, srgb = true) => { const t = texLoader.load(src); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const tex = (src, srgb = true) => { const t = texLoader.load(src); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
 
   const uTime = { value: 0 };
   const uScale = { value: 1 };
@@ -179,7 +179,7 @@ function start() {
       vertexShader: ATM_VS, fragmentShader: ATM_FS, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
       uniforms: { uColor: { value: new THREE.Color(atm) }, uSun: { value: SUN }, uPow: { value: 3.2 }, uAmt: { value: amt } }
     }));
-    g.add(body, shell); g.userData.body = body;
+    g.add(body, shell); g.userData.body = body; g.userData.shell = shell;
     return g;
   }
   function glowMat(size, color, opacity = 1) {
@@ -253,19 +253,23 @@ function start() {
   sunSprite.position.copy(SUN).multiplyScalar(110); sunSprite.scale.setScalar(60); sky.add(sunSprite);
 
   /* ---------- textures & models ---------- */
-  const T = { jup: tex('/assets/img/planets/jupiter.jpg'), mars: tex('/assets/img/planets/mars.jpg'), earth: tex('/assets/img/planets/earth.jpg') };
+  const T = { jup: tex('/assets/img/planets/jupiter.jpg'), mars: tex('/assets/img/planets/mars.jpg'), earth: tex('/assets/img/planets/earth.jpg'), clouds: tex('/assets/img/planets/earth-clouds.jpg', false) };
   const SHOTS = ['/assets/img/screen-chat.jpg', '/assets/img/screen-feed.jpg', '/assets/img/screen-study.jpg', '/assets/img/screen-profile.jpg'].map(s => tex(s));
   const MODELS = [
     ['/assets/models/tdrs.glb', 3.6, [0.25, -0.5, 0.1]],
     ['/assets/models/hubble.glb', 3.4, [0.2, 0.4, 1.05]],
     ['/assets/models/webb.glb', 3.5, [0.35, -0.6, 0.12]],
-    ['/assets/models/astronaut.glb', 2.6, [0.15, -0.35, 0.28]]
+    ['/assets/models/voyager.glb', 3.4, [0.3, -0.5, 0.5]]
   ];
 
-  /* ---------- intro: the Fazo planet + ring, an astronaut drifting by ---------- */
+  /* ---------- intro: Earth with clouds and a Saturn-like ring ---------- */
   const anchors = [];
   const intro = new THREE.Group();
-  const fz = planet(T.jup, 1.35, 0xffffff, '#c8b89a', 0.5);
+  const fz = planet(T.earth, 1.35, 0xffffff, '#5fa2ff', 1.25);
+  fz.userData.body.material.roughness = 0.75;
+  const clouds = new THREE.Mesh(new THREE.SphereGeometry(1.35 * 1.012, 128, 96),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: T.clouds, transparent: true, opacity: 0.95, roughness: 1, metalness: 0, depthWrite: false, envMapIntensity: 0 }));
+  fz.add(clouds);
   const RING = new THREE.Euler(-1.15, 0, -0.55);
   const ring = new THREE.Group(); ring.rotation.copy(RING);
   {
@@ -283,10 +287,37 @@ function start() {
     const rm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: rt, emissiveMap: rt, emissive: 0xffffff, emissiveIntensity: 0.12, transparent: true, side: THREE.DoubleSide, roughness: 1, metalness: 0, depthWrite: false, envMapIntensity: 0 }));
     ring.add(rm);
   }
-  const astro = model('/assets/models/astronaut.glb', 1.25, [0.3, 0.5, 0.45]);
-  intro.add(fz, ring, astro);
+  intro.add(fz, ring);
+
+  /* ---------- Earth hover: turn to Uzbekistan, part the clouds, draw a city constellation ---------- */
+  const R_E = 1.35;
+  const latLon = (lat, lon, r) => {
+    const phi = (lon + 180) / 360 * Math.PI * 2, th = (90 - lat) / 180 * Math.PI;
+    return new THREE.Vector3(-r * Math.cos(phi) * Math.sin(th), r * Math.cos(th), r * Math.sin(phi) * Math.sin(th));
+  };
+  // name, lat, lon, label offset in px (fanned out so the constellation is readable)
+  const CITIES = [['BUXORO', 39.77, 64.42, -150, 40], ['SAMARQAND', 39.65, 66.96, -110, -60], ['TOSHKENT', 41.31, 69.24, -40, -130], ['NAMANGAN', 41.0, 71.67, 70, -110], ['ANDIJON', 40.78, 72.34, 150, -30], ["FARG'ONA", 40.39, 71.78, 120, 70], ["QO'QON", 40.53, 70.94, 10, 110]];
+  const PATH = [0, 1, 2, 3, 4, 5, 6, 1];
+  const cityPts = CITIES.map(c => latLon(c[1], c[2], R_E * 1.004));
+  const UZ = latLon(40.6, 68.5, 1), uzAng = Math.atan2(UZ.x, UZ.z);
+  const geo = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  geo.setAttribute('id', 'geo'); geo.setAttribute('aria-hidden', 'true');
+  geo.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible;opacity:0';
+  const geoLine = document.createElementNS(geo.namespaceURI, 'polyline');
+  geoLine.setAttribute('style', 'fill:none;stroke:rgba(255,255,255,.85);stroke-width:1');
+  geo.appendChild(geoLine);
+  const geoMarks = CITIES.map(c => {
+    const g = document.createElementNS(geo.namespaceURI, 'g');
+    g.innerHTML = '<path d="M-5 0H5M0 -5V5" stroke="#fff" stroke-width="1.2"/><text x="9" y="-9" fill="#fff" font-family="IBM Plex Mono,monospace" font-size="12" font-weight="600" letter-spacing=".06em">' + c[0] + '</text>';
+    const lead = document.createElementNS(geo.namespaceURI, 'line'), dot = document.createElementNS(geo.namespaceURI, 'circle');
+    lead.setAttribute('style', 'stroke:rgba(255,255,255,.4);stroke-width:1;stroke-dasharray:2 3'); dot.setAttribute('r', '2.2'); dot.setAttribute('fill', '#fff');
+    geo.appendChild(lead); geo.appendChild(dot); geo.appendChild(g); return { g, lead, dot };
+  });
+  document.body.appendChild(geo);
+  let introBase = 1, hover = 0, hoverT = 0, spin = 0, bodyRX = 0, touchHold = 0;
+  const geoV = new THREE.Vector3(), camDir = new THREE.Vector3();
   scene.add(intro);
-  anchors[0] = { group: intro, planet: fz, astro };
+  anchors[0] = { group: intro, planet: fz };
 
   /* ---------- features: NASA craft + holographic app screen ---------- */
   const SW = 1.18, SH = SW * 1347 / 620;
@@ -305,8 +336,8 @@ function start() {
   });
 
   /* ---------- background bodies ---------- */
-  const earth = planet(T.earth, 5, 0xffffff, '#6aa8ff', 1.1);
-  earth.position.set(24, -9, -50); earth.rotation.z = 0.4; scene.add(earth);
+  const jupiter = planet(T.jup, 5, 0xffffff, '#d8c4a0', 0.5);
+  jupiter.position.set(34, -8, -42); jupiter.rotation.z = 0.05; scene.add(jupiter);
 
   /* ---------- finale: Mars horizon, rocket, glowing store logo ---------- */
   const finale = new THREE.Group();
@@ -351,9 +382,8 @@ function start() {
   function layout() {
     const mob = mobile = camera.aspect < 0.85;
     STEP = mob ? 14 : 12; END = -STEP * 5 - 1;
-    intro.position.set(mob ? 0 : 1.8, mob ? 1.3 : 0.25, 0);
-    intro.scale.setScalar(mob ? 0.78 : 1);
-    astro.position.set(mob ? -1.0 : 1.55, mob ? -1.6 : -1.3, mob ? 1.4 : 1.8);
+    intro.position.set(mob ? 0 : 1.8, mob ? 1.55 : 0.25, 0);
+    introBase = mob ? 0.78 : 1; intro.scale.setScalar(introBase);
     K = [{ p: new THREE.Vector3(mob ? 0 : 0.2, mob ? 0.1 : 0, mob ? 11 : 8.6), t: new THREE.Vector3(mob ? 0 : 0.5, mob ? 0.55 : 0, 0) }];
     features.forEach((g, i) => {
       const k = i + 1, s = mob ? 1 : (k % 2 ? 1 : -1), z = -STEP * k, d = g.userData;
@@ -368,7 +398,7 @@ function start() {
     });
     finale.position.set(0, mob ? 0.6 : 0.2, END);
     finale.scale.setScalar(mob ? 0.62 : 1);
-    rocket.position.set(mob ? -2.4 : -4.4, mob ? -0.9 : -1.0, -3.2);
+    rocket.position.set(mob ? -2.4 : -5.6, mob ? -0.9 : -1.0, -3.6);
     K.push({ p: new THREE.Vector3(0, mob ? 2.3 : 1.1, END + (mob ? 13 : 9)), t: new THREE.Vector3(0, mob ? 2.0 : 0.35, END) });
     uScale.value = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   }
@@ -441,7 +471,7 @@ function start() {
       if (fine) mouse.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1);
       ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); poke = 1;
     }, { passive: true });
-    addEventListener('pointerdown', e => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); poke = 1.6; }, { passive: true });
+    addEventListener('pointerdown', e => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); poke = 1.6; if (e.pointerType !== 'mouse') touchHold = 3.5; }, { passive: true });
   }
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -488,12 +518,50 @@ function start() {
     features.forEach((g, i) => { g.visible = Math.abs(p - (i + 1)) < 0.98; });
     finale.visible = p > 4.1;
 
-    fz.userData.body.rotation.y = t * 0.06;
+    // Earth hover
+    if (intro.visible && entered && p < 0.7) {
+      ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObject(fz.userData.body, false).length > 0;
+      hoverT = hit && (fine || touchHold > 0) ? 1 : 0;
+    } else hoverT = 0;
+    touchHold = Math.max(0, touchHold - dt);
+    if (hoverT && hover < 0.05 && window.fazoAudio) fazoAudio.blip(true);
+    hover += (hoverT - hover) * (1 - Math.exp(-dt * (hoverT ? 3 : 2)));
+    document.body.style.cursor = hoverT ? 'pointer' : '';
+    const body = fz.userData.body;
+    spin += dt * 0.03 * (1 - hover);
+    // face Uzbekistan toward the camera (camera sits a little left of the planet)
+    camera.getWorldPosition(camDir); fz.worldToLocal(camDir);
+    const faceAng = Math.atan2(camDir.x, camDir.z) - uzAng;
+    let d = faceAng - spin; d = Math.atan2(Math.sin(d), Math.cos(d));
+    body.rotation.y = spin + d * THREE.MathUtils.smoothstep(hover, 0, 1);
+    bodyRX = THREE.MathUtils.lerp(0, 0.55, THREE.MathUtils.smoothstep(hover, 0, 1));
+    body.rotation.x = bodyRX;
+    clouds.material.opacity = 0.95 - 0.8 * hover;
+    fz.userData.shell.material.uniforms.uAmt.value = 1.25 + 1.2 * hover;
+    intro.scale.setScalar(introBase * (1 + 0.28 * THREE.MathUtils.smoothstep(hover, 0, 1)));
+    // constellation overlay
+    if (hover > 0.02) {
+      const W = innerWidth, H = innerHeight, pts = [];
+      body.updateMatrixWorld();
+      const k = (mobile ? 0.55 : 1) * (0.6 + 0.4 * hover);
+      cityPts.forEach((cp, i) => {
+        geoV.copy(cp); body.localToWorld(geoV);
+        geoV.project(camera);
+        const x = (geoV.x * 0.5 + 0.5) * W, y = (-geoV.y * 0.5 + 0.5) * H;
+        const nx = x + CITIES[i][3] * k, ny = y + CITIES[i][4] * k, m = geoMarks[i];
+        pts[i] = [nx, ny];
+        m.g.setAttribute('transform', `translate(${nx.toFixed(1)},${ny.toFixed(1)})`);
+        m.dot.setAttribute('cx', x.toFixed(1)); m.dot.setAttribute('cy', y.toFixed(1));
+        m.lead.setAttribute('x1', x.toFixed(1)); m.lead.setAttribute('y1', y.toFixed(1)); m.lead.setAttribute('x2', nx.toFixed(1)); m.lead.setAttribute('y2', ny.toFixed(1));
+      });
+      geoLine.setAttribute('points', PATH.map(i => pts[i].map(v => v.toFixed(1)).join(',')).join(' '));
+      geo.style.opacity = THREE.MathUtils.smoothstep(hover, 0.45, 1).toFixed(3);
+    } else if (geo.style.opacity !== '0') geo.style.opacity = '0';
     
     intro.rotation.y = Math.sin(t * 0.2) * 0.12 + mouseS.x * 0.15;
     intro.rotation.x = mouseS.y * 0.06;
-    astro.rotation.set(Math.sin(t * 0.3) * 0.15, t * 0.12, Math.sin(t * 0.21) * 0.2);
-    astro.position.y += Math.sin(t * 0.8) * 0.0015;
+    clouds.rotation.y = t * 0.012; clouds.rotation.x = bodyRX;
 
     features.forEach((g, i) => {
       const d = g.userData, b = d.base;
@@ -507,7 +575,7 @@ function start() {
       d.craft.rotation.z = Math.sin(t * 0.2 + d.phase) * 0.12;
     });
 
-    earth.userData.body.rotation.y = t * 0.03;
+    jupiter.userData.body.rotation.y = t * 0.03;
     mars.userData.body.rotation.y = t * 0.02;
     storeMix = Math.min(1, storeMix + dt / 1.6);
     store.material.uniforms.uMix.value = storeMix;

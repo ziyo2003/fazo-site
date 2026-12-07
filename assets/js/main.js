@@ -100,7 +100,13 @@
     var n = chs[i].querySelector('[data-name]');
     nameEl.textContent = n ? n.textContent : '';
   }
+  var finTxt = document.querySelector('.final .txt');
   function onScroll() {
+    if (finTxt) {
+      // fade the last heading out before it slides under the fixed header
+      var top = finTxt.getBoundingClientRect().top, o = Math.max(0, Math.min(1, (top - 60) / 120));
+      finTxt.style.opacity = o < 1 ? o.toFixed(3) : '';
+    }
     var max = document.documentElement.scrollHeight - innerHeight;
     bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, scrollY / max) : 0) + ')';
   }
