@@ -5,376 +5,132 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fazo — chat, lenta va ta'lim bir joyda</title>
 <meta name="description" content="Fazo — chatlar, lenta va 39 ta fan bo'yicha interaktiv darslar bitta ilovada.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#07080c">
 <meta name="color-scheme" content="dark">
 <meta property="og:title" content="Fazo — chat, lenta va ta'lim bir joyda">
-<meta property="og:description" content="Chatlar, lenta va interaktiv darslar — bitta ilovada.">
+<meta property="og:description" content="Muloqot, kontent va bilim uchun yangi fazo.">
 <meta property="og:image" content="/assets/img/app-icon.png">
 <link rel="icon" type="image/png" href="/assets/img/favicon.png">
 <link rel="apple-touch-icon" href="/assets/img/app-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#000;--surface:#0b0b0d;--surface-2:#131316;
-  --text:#f5f5f7;--muted:#a1a1aa;--faint:#6b6b74;
-  --line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.14);
-  --accent:#2f8cff;
-  --r-lg:32px;--max:1120px;
-  --ease:cubic-bezier(.2,.7,.2,1);
-  --font:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;color-scheme:dark}
-body{background:var(--bg);color:var(--text);font:400 16px/1.55 var(--font);overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-img,svg{display:block;max-width:100%}
-a{color:inherit;text-decoration:none}
-button{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
-.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
-#stars{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55}
-header,main,footer{position:relative;z-index:1}
-.skip{position:absolute;left:-999px;top:12px;z-index:50;background:#fff;color:#000;padding:10px 14px;border-radius:10px}
-.skip:focus{left:12px}
-
-/* nav */
-.nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:30;width:min(calc(var(--max) - 48px),calc(100% - 24px));
-  display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;border-radius:999px;
-  background:rgba(14,14,17,.62);border:1px solid var(--line);
-  -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
-.brand{display:flex;align-items:center;gap:10px;min-height:40px;font-weight:600;letter-spacing:.22em;font-size:13px}
-.brand img{width:24px;height:24px}
-.nav-links{display:flex;gap:2px;margin-left:auto}
-.nav-links a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;font-size:14px;color:var(--muted);transition:color .2s var(--ease),background .2s var(--ease)}
-.nav-links a:hover{color:var(--text);background:rgba(255,255,255,.06)}
-.lang{display:flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line);margin-left:6px}
-.lang button{min-width:40px;min-height:34px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;border-radius:999px;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease)}
-.lang button:hover{color:var(--text)}
-.lang button[aria-pressed=true]{background:var(--text);color:#000}
-.nav-cta{display:none}
-
-/* type */
-.eyebrow{font-size:13px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-h1{font-size:clamp(44px,7.4vw,92px);line-height:1;letter-spacing:-.045em;font-weight:700}
-.dim{color:var(--faint)}
-h2{font-size:clamp(34px,5vw,60px);line-height:1.04;letter-spacing:-.04em;font-weight:700}
-.lead{font-size:clamp(17px,1.5vw,20px);line-height:1.55;color:var(--muted);max-width:560px}
-
-/* store buttons */
-.stores{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-.store{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:0 22px 0 18px;border-radius:16px;
-  border:1px solid var(--line-2);transition:transform .25s var(--ease),background .25s var(--ease);cursor:pointer}
-.store svg{width:24px;height:24px;flex:none}
-.store small{display:block;font-size:11px;line-height:1.1;opacity:.7}
-.store b{display:block;font-size:17px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
-.store.primary{background:var(--text);color:#000;border-color:var(--text)}
-.store.primary:hover{transform:translateY(-1px);background:#fff}
-.store.soon{cursor:default;color:var(--muted)}
-.store.soon svg path{fill:var(--muted)}
-
-/* hero */
-.hero{padding:clamp(150px,20vh,200px) 0 0;text-align:center}
-.hero .eyebrow{display:inline-flex;align-items:center;gap:10px}
-.hero .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
-.hero h1{margin:26px auto 24px;max-width:960px}
-.hero .lead{margin:0 auto}
-.hero .stores{margin-top:40px}
-.stage{position:relative;margin:90px auto 0;height:clamp(420px,58vw,700px);max-width:980px}
-.stage::before{content:"";position:absolute;left:50%;top:18%;width:80%;height:70%;transform:translateX(-50%);
-  background:radial-gradient(closest-side,rgba(255,255,255,.10),transparent);filter:blur(20px)}
-.phone{position:absolute;aspect-ratio:1206/2622;border-radius:13%/6%;padding:2.6%;
-  background:linear-gradient(160deg,#3a3a40,#121215 45%,#2a2a2f);
-  box-shadow:0 50px 100px -20px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.08)}
-.phone img{width:100%;height:100%;object-fit:cover;border-radius:11%/5%}
-.stage .phone{bottom:0}
-.stage .c{left:50%;transform:translateX(-50%);width:clamp(210px,27vw,320px);z-index:3}
-.stage .l,.stage .r{width:clamp(170px,22vw,262px);z-index:2;filter:brightness(.55)}
-.stage .l{left:calc(50% - clamp(200px,25vw,300px) - clamp(85px,11vw,131px))}
-.stage .r{left:calc(50% + clamp(200px,25vw,300px) - clamp(85px,11vw,131px))}
-.stage-fade{position:absolute;left:0;right:0;bottom:-1px;height:30%;background:linear-gradient(transparent,var(--bg));z-index:4;pointer-events:none}
-
-/* sections */
-section{padding:clamp(96px,14vw,160px) 0}
-.head{text-align:center;max-width:760px;margin:0 auto clamp(56px,7vw,80px)}
-.head h2{margin-top:16px}
-
-/* bento */
-.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
-.tile{position:relative;overflow:hidden;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);
-  padding:36px 36px 0;display:flex;flex-direction:column;min-height:560px;transition:border-color .3s var(--ease)}
-.tile:hover{border-color:var(--line-2)}
-.tile.w3{grid-column:span 3}
-.tile .ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line)}
-.tile .ico svg{width:22px;height:22px;stroke:var(--text);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.tile h3{font-size:clamp(24px,2.4vw,30px);line-height:1.12;letter-spacing:-.03em;font-weight:600;margin:22px 0 10px}
-.tile p{color:var(--muted);max-width:400px}
-.tile .shot{margin:36px auto -40px;width:min(72%,290px)}
-.tile .shot .phone{position:relative;width:100%;box-shadow:0 30px 60px -10px rgba(0,0,0,.8),inset 0 0 0 1px rgba(255,255,255,.08)}
-
-/* values */
-.values{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.value{padding:44px 32px}
-.value+.value{border-left:1px solid var(--line)}
-.value svg{width:24px;height:24px;stroke:var(--text);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.value h4{font-size:18px;font-weight:600;letter-spacing:-.01em;margin:18px 0 6px}
-.value p{color:var(--muted);font-size:15px}
-
-/* cta */
-.cta{text-align:center}
-.cta .mark{width:72px;height:72px;margin:0 auto 32px}
-.cta .lead{margin:20px auto 40px}
-
-/* footer */
-footer{border-top:1px solid var(--line);padding:56px 0 64px;color:var(--muted);font-size:14px}
-.foot{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:32px}
-.foot .brand{color:var(--text);margin-bottom:14px}
-.foot h5{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:14px}
-.foot ul{list-style:none;display:grid;gap:10px}
-.foot a{transition:color .2s var(--ease)}
-.foot a:hover{color:var(--text)}
-.copy{margin-top:48px;padding-top:24px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;color:var(--faint);font-size:13px}
-
-/* motion */
-.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
-.reveal.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  .reveal{opacity:1;transform:none;transition:none}
-  .store,.tile,.nav-links a,.lang button{transition:none}
-}
-
-/* responsive */
-@media (max-width:980px){
-  .nav-links{display:none}
-  .nav-cta{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;margin-left:auto;border-radius:999px;background:var(--text);color:#000;font-size:14px;font-weight:600}
-  .tile.w3{grid-column:span 6}
-  .tile{min-height:auto}
-  .tile .shot{width:min(56%,270px)}
-  .values{grid-template-columns:1fr}
-  .value+.value{border-left:0;border-top:1px solid var(--line)}
-  .foot{grid-template-columns:1fr 1fr}
-  .foot>div:first-child{grid-column:span 2}
-}
-@media (max-width:640px){
-  .wrap{padding:0 16px}
-  .stage .l,.stage .r{display:none}
-  .stage{height:auto;margin-top:64px}
-  .stage .c{position:relative;left:auto;transform:none;margin:0 auto;width:min(68vw,280px)}
-  .tile{padding:28px 24px 0}
-  .tile .shot{width:min(74%,250px);margin-top:28px}
-  .value{padding:32px 4px}
-  .brand span{display:none}
-  .lang button{min-width:36px}
-}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/site.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="importmap">{"imports":{"three":"/assets/js/vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">Asosiy qismga o'tish</a>
-<canvas id="stars" aria-hidden="true"></canvas>
 
-<header class="nav">
-  <a class="brand" href="#top" aria-label="Fazo"><img src="/assets/img/fazo-ring.svg" alt="" width="24" height="24"><span>FAZO</span></a>
-  <nav class="nav-links" aria-label="Main">
-    <a href="#features" data-i18n="nav.features">Imkoniyatlar</a>
-    <a href="#download" data-i18n="nav.download">Yuklab olish</a>
-    <a href="#contact" data-i18n="nav.contact">Aloqa</a>
-  </nav>
-  <a class="nav-cta" href="#download" data-i18n="nav.get">Yuklab olish</a>
-  <div class="lang" role="group" aria-label="Language">
-    <button type="button" data-lang="uz">UZ</button><button type="button" data-lang="ru">RU</button><button type="button" data-lang="en">EN</button>
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader-in">
+    <div class="loader-bar" id="loader-bar">[------------------------]</div>
+    <div class="loader-pct"><span id="loader-pct">000</span> / 100</div>
   </div>
+</div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- HUD -->
+<header class="hud-top">
+  <a class="brand" href="#top" aria-label="Fazo"><img src="/assets/img/fazo-ring.svg" alt="" width="22" height="22"><span>FAZO</span></a>
+  <nav class="hud-nav" aria-label="Main">
+    <a href="#chats" data-i18n="nav.features">Imkoniyatlar</a>
+    <a href="#download" data-i18n="nav.download">Yuklab olish</a>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="uz">UZ</button><button type="button" data-lang="ru">RU</button><button type="button" data-lang="en">EN</button>
+    </div>
+  </nav>
 </header>
+<div class="hud-bottom" aria-hidden="true">
+  <div class="hud-ch"><span id="hud-idx">00</span><span class="sep">/05</span><span id="hud-name">Fazo</span></div>
+  <div class="hud-progress"><i id="hud-bar"></i></div>
+  <div class="hud-coords" id="coords">X 0.00 Y 0.00 Z 7.20</div>
+</div>
+<div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
 <main id="main">
-  <section class="hero" id="top">
-    <div class="wrap">
-      <div class="reveal">
-        <span class="eyebrow"><i></i><span data-i18n="hero.eyebrow">Talabalar uchun ijtimoiy ilova</span></span>
-        <h1><span data-i18n="hero.t1">Chat, lenta va ta'lim.</span><br><span class="dim" data-i18n="hero.t2">Bitta fazoda.</span></h1>
-        <p class="lead" data-i18n="hero.lead">Do'stlar bilan yozishing, qiziqarli kontentni kuzating va 39 ta fanni interaktiv darslar bilan o'rganing.</p>
-        <div class="stores" data-stores></div>
-      </div>
-      <div class="stage reveal" aria-hidden="true">
-        <div class="phone l"><img src="/assets/img/screen-feed.jpg" alt="" width="620" height="1348"></div>
-        <div class="phone c"><img src="/assets/img/screen-chat.jpg" alt="" width="620" height="1348"></div>
-        <div class="phone r"><img src="/assets/img/screen-study.jpg" alt="" width="620" height="1348"></div>
-        <div class="stage-fade"></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="features">
-    <div class="wrap">
-      <div class="head reveal">
-        <div class="eyebrow" data-i18n="features.kicker">Imkoniyatlar</div>
-        <h2><span data-i18n="features.t1">Kerakli hamma narsa.</span> <span class="dim" data-i18n="features.t2">Ortiqchasiz.</span></h2>
-      </div>
-
-      <div class="bento">
-        <article class="tile w3 reveal">
-          <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg></div>
-          <h3 data-i18n="f1.title">Barcha chatlaringiz bir joyda</h3>
-          <p data-i18n="f1.text">Shaxsiy chatlar, guruhlar va kanallar. Ovozli va video xabarlar, fayllar va reaksiyalar.</p>
-          <div class="shot"><div class="phone"><img src="/assets/img/screen-chat.jpg" alt="" loading="lazy" width="620" height="1348"></div></div>
-        </article>
-        <article class="tile w3 reveal">
-          <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m10 8.5 5 3.5-5 3.5Z"/></svg></div>
-          <h3 data-i18n="f2.title">Qiziqarli kontent bir lentada</h3>
-          <p data-i18n="f2.text">Kuzatayotganlaringizning post va qisqa videolari hamda sizga mos tavsiyalar.</p>
-          <div class="shot"><div class="phone"><img src="/assets/img/screen-feed.jpg" alt="" loading="lazy" width="620" height="1348"></div></div>
-        </article>
-        <article class="tile w3 reveal">
-          <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2.5Z"/><path d="M4 19.5A2 2 0 0 0 6 21h14v-4"/></svg></div>
-          <h3 data-i18n="f3.title">Bilim olish endi oson</h3>
-          <p data-i18n="f3.text">39 ta fan, interaktiv laboratoriyalar, testlar va xatolar ustida ishlash.</p>
-          <div class="shot"><div class="phone"><img src="/assets/img/screen-study.jpg" alt="" loading="lazy" width="620" height="1348"></div></div>
-        </article>
-        <article class="tile w3 reveal">
-          <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
-          <h3 data-i18n="f4.title">O'z uslubingizni yarating</h3>
-          <p data-i18n="f4.text">Shaxsiy profil, sovg'alar, nishonlar va Fazo Premium.</p>
-          <div class="shot"><div class="phone"><img src="/assets/img/screen-profile.jpg" alt="" loading="lazy" width="620" height="1348"></div></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section style="padding-top:0">
-    <div class="wrap">
-      <div class="values reveal">
-        <div class="value">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>
-          <h4 data-i18n="v1.title">Xavfsiz</h4><p data-i18n="v1.text">Shifrlangan aloqa, ikki bosqichli himoya va qurilmalar nazorati.</p>
-        </div>
-        <div class="value">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg>
-          <h4 data-i18n="v2.title">Tez</h4><p data-i18n="v2.text">Xabarlar bir zumda yetadi, media tez yuklanadi.</p>
-        </div>
-        <div class="value">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-          <h4 data-i18n="v3.title">O'zbekistonda yaratilgan</h4><p data-i18n="v3.text">Mahalliy jamoa — mahalliy foydalanuvchilar uchun.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="cta" id="download">
-    <div class="wrap reveal">
-      <img class="mark" src="/assets/img/fazo-ring.svg" alt="" width="72" height="72">
-      <h2 data-i18n="cta.t1">Fazoni yuklab oling.</h2>
-      <p class="lead" data-i18n="cta.text">Bepul. Android va iPhone uchun.</p>
+  <section class="ch intro" id="top" data-ch>
+    <div class="txt">
+      <div class="label"><span class="idx">[ 00 ]</span><span data-i18n="hero.label" data-name>Fazo</span></div>
+      <h1 data-scr data-i18n="hero.t">Muloqot, kontent va bilim uchun yangi fazo.</h1>
+      <p data-i18n="hero.sub">Talabalar uchun ijtimoiy ilova — chatlar, lenta va 39 ta fan bitta joyda.</p>
       <div class="stores" data-stores></div>
     </div>
+    <div class="scroll-hint" aria-hidden="true"><span data-i18n="hero.scroll">Pastga suring</span><i></i></div>
+  </section>
+
+  <section class="ch left" id="chats" data-ch>
+    <div class="txt">
+      <div class="label"><span class="idx">[ 01 ]</span><span data-i18n="c1.label" data-name>Suhbatlar</span></div>
+      <h2 data-scr data-i18n="c1.t">Barcha chatlaringiz bir joyda</h2>
+      <p data-i18n="c1.p">Shaxsiy chatlar, guruhlar va kanallar. Ovozli va video xabarlar, fayllar va reaksiyalar.</p>
+      <ul><li data-i18n="c1.l1">Ovozli va dumaloq video xabarlar</li><li data-i18n="c1.l2">Guruhlar, kanallar va hikoyalar</li><li data-i18n="c1.l3">Qurilmalar bo'yicha xavfsiz sessiyalar</li></ul>
+    </div>
+    <img class="fallback-shot" src="/assets/img/screen-chat.jpg" alt="" loading="lazy" width="620" height="1347">
+  </section>
+
+  <section class="ch right" id="feed" data-ch>
+    <div class="txt">
+      <div class="label"><span class="idx">[ 02 ]</span><span data-i18n="c2.label" data-name>Lenta</span></div>
+      <h2 data-scr data-i18n="c2.t">Qiziqarli kontent bir lentada</h2>
+      <p data-i18n="c2.p">Kuzatayotganlaringizning post va qisqa videolari hamda sizga mos tavsiyalar.</p>
+      <ul><li data-i18n="c2.l1">«Siz uchun» va «Obunalar» lentalari</li><li data-i18n="c2.l2">Layk, izoh va ulashish</li><li data-i18n="c2.l3">Yopiq profil va obuna so'rovlari</li></ul>
+    </div>
+    <img class="fallback-shot" src="/assets/img/screen-feed.jpg" alt="" loading="lazy" width="620" height="1347">
+  </section>
+
+  <section class="ch left" id="study" data-ch>
+    <div class="txt">
+      <div class="label"><span class="idx">[ 03 ]</span><span data-i18n="c3.label" data-name>Ta'lim</span></div>
+      <h2 data-scr data-i18n="c3.t">Bilim olish endi oson</h2>
+      <p data-i18n="c3.p">39 ta fan — kimyo, biologiya, algebra, fizika, dasturlash va boshqalar.</p>
+      <ul><li data-i18n="c3.l1">Interaktiv laboratoriyalar va simulyatsiyalar</li><li data-i18n="c3.l2">Testlar va xatolar ustida ishlash</li><li data-i18n="c3.l3">6 tilda darslar</li></ul>
+    </div>
+    <img class="fallback-shot" src="/assets/img/screen-study.jpg" alt="" loading="lazy" width="620" height="1347">
+  </section>
+
+  <section class="ch right" id="profile" data-ch>
+    <div class="txt">
+      <div class="label"><span class="idx">[ 04 ]</span><span data-i18n="c4.label" data-name>Profil</span></div>
+      <h2 data-scr data-i18n="c4.t">O'z uslubingizni yarating</h2>
+      <p data-i18n="c4.p">Shaxsiy profil, sovg'alar, nishonlar va Fazo Premium.</p>
+      <ul><li data-i18n="c4.l1">Noyob username va nishonlar</li><li data-i18n="c4.l2">Sovg'alar va kolleksiyalar</li><li data-i18n="c4.l3">Fazo Premium imkoniyatlari</li></ul>
+    </div>
+    <img class="fallback-shot" src="/assets/img/screen-profile.jpg" alt="" loading="lazy" width="620" height="1347">
+  </section>
+
+  <section class="ch final" id="download" data-ch>
+    <div class="txt">
+      <div class="label"><span class="idx">[ 05 ]</span><span data-i18n="dl.label" data-name>Yuklab olish</span></div>
+      <h2 data-scr data-i18n="dl.t">Fazoga qo'shiling.</h2>
+      <p data-i18n="dl.p">Bepul. Android va iPhone uchun.</p>
+      <div class="stores" data-stores></div>
+    </div>
+    <footer class="foot" id="contact">
+      <div><span class="k" data-i18n="foot.contact">Aloqa</span><a href="mailto:fazostudy@gmail.com">fazostudy@gmail.com</a></div>
+      <div><span class="k" data-i18n="foot.company">Kompaniya</span><span>«FAZO MZ» MCHJ</span></div>
+      <div><span class="k" data-i18n="foot.loc">Manzil</span><span data-i18n="foot.address">Qo'qon, Farg'ona viloyati</span></div>
+      <div><span class="k" data-i18n="foot.legal">Hujjatlar</span><a href="/security/" data-i18n="foot.privacy">Maxfiylik siyosati</a></div>
+      <div class="copy">© 2026 FAZO</div>
+    </footer>
   </section>
 </main>
 
-<footer id="contact">
-  <div class="wrap">
-    <div class="foot">
-      <div>
-        <div class="brand"><img src="/assets/img/fazo-ring.svg" alt="" width="24" height="24">FAZO</div>
-        <p data-i18n="foot.about">Chat, lenta va ta'lim — bitta ilovada.</p>
-      </div>
-      <div>
-        <h5 data-i18n="foot.contact">Aloqa</h5>
-        <ul>
-          <li><a href="mailto:fazostudy@gmail.com">fazostudy@gmail.com</a></li>
-          <li data-i18n="foot.address">Qo'qon, Farg'ona viloyati, O'zbekiston</li>
-        </ul>
-      </div>
-      <div>
-        <h5 data-i18n="foot.legal">Hujjatlar</h5>
-        <ul>
-          <li><a href="/security/" data-i18n="foot.privacy">Maxfiylik siyosati</a></li>
-          <li><a href="https://play.google.com/store/apps/details?id=com.fazo.android" target="_blank" rel="noopener">Google Play</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="copy"><span>© 2026 «FAZO MZ» MCHJ</span><span data-i18n="foot.rights">Barcha huquqlar himoyalangan.</span></div>
-  </div>
-</footer>
-
 <template id="store-buttons">
-  <a class="store primary" href="https://play.google.com/store/apps/details?id=com.fazo.android" target="_blank" rel="noopener">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34A853" d="M3.6 1.8c-.3.3-.4.7-.4 1.3v17.8c0 .5.1.9.4 1.2l10-10.1z"/><path fill="#FBBC04" d="m17 15.4-3.4-3.4L17 8.6l4 2.3c1.1.6 1.1 1.7 0 2.3z"/><path fill="#EA4335" d="M17 15.4 13.6 12 3.6 22.1c.4.4 1 .4 1.7 0z"/><path fill="#4285F4" d="M17 8.6 5.3 1.9c-.7-.4-1.3-.4-1.7 0l10 10.1z"/></svg>
-    <span><small data-i18n="s.get">Yuklab oling</small><b>Google Play</b></span>
+  <a class="store" href="https://play.google.com/store/apps/details?id=com.fazo.android" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 1.8c-.3.3-.4.7-.4 1.3v17.8c0 .5.1.9.4 1.2l10-10.1zm13.4 13.6-3.4-3.4L17 8.6l4 2.3c1.1.6 1.1 1.7 0 2.3zM17 15.4 13.6 12 3.6 22.1c.4.4 1 .4 1.7 0zM17 8.6 5.3 1.9c-.7-.4-1.3-.4-1.7 0l10 10.1z"/></svg>
+    <span class="s-t"><small data-i18n="s.get">Yuklab oling</small><b>Google Play</b></span><span class="arr" aria-hidden="true">↗</span>
   </a>
   <span class="store soon" aria-disabled="true">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.3-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.6-1-2.5-4Zm-2.5-7.6c.7-.9 1.2-2 1-3.2-1 .1-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4Z"/></svg>
-    <span><small data-i18n="s.soon">Tez orada</small><b>App Store</b></span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.3-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.6-1-2.5-4Zm-2.5-7.6c.7-.9 1.2-2 1-3.2-1 .1-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4Z"/></svg>
+    <span class="s-t"><small data-i18n="s.soon">Tez orada</small><b>App Store</b></span>
   </span>
 </template>
 
-<script>
-(function(){
-  var T={uz:{},
-    ru:{"skip":"Перейти к содержимому","nav.features":"Возможности","nav.download":"Скачать","nav.contact":"Контакты","nav.get":"Скачать",
-      "hero.eyebrow":"Социальное приложение для студентов","hero.t1":"Чаты, лента и учёба.","hero.t2":"В одном пространстве.",
-      "hero.lead":"Переписывайтесь с друзьями, смотрите интересный контент и изучайте 39 предметов с интерактивными уроками.",
-      "features.kicker":"Возможности","features.t1":"Всё, что нужно.","features.t2":"Ничего лишнего.",
-      "f1.title":"Все ваши чаты в одном месте","f1.text":"Личные чаты, группы и каналы. Голосовые и видеосообщения, файлы и реакции.",
-      "f2.title":"Интересное в одной ленте","f2.text":"Посты и короткие видео от тех, на кого вы подписаны, и персональные рекомендации.",
-      "f3.title":"Учиться стало проще","f3.text":"39 предметов, интерактивные лаборатории, тесты и работа над ошибками.",
-      "f4.title":"Создайте свой стиль","f4.text":"Личный профиль, подарки, значки и Fazo Premium.",
-      "v1.title":"Безопасно","v1.text":"Шифрованное соединение, двухэтапная защита и контроль устройств.",
-      "v2.title":"Быстро","v2.text":"Сообщения доставляются мгновенно, медиа загружается быстро.",
-      "v3.title":"Сделано в Узбекистане","v3.text":"Местная команда — для местных пользователей.",
-      "cta.t1":"Скачайте Fazo.","cta.text":"Бесплатно. Для Android и iPhone.",
-      "foot.about":"Чаты, лента и учёба — в одном приложении.","foot.contact":"Контакты","foot.address":"Коканд, Ферганская область, Узбекистан",
-      "foot.legal":"Документы","foot.privacy":"Политика конфиденциальности","foot.rights":"Все права защищены.","s.get":"Доступно в","s.soon":"Скоро"},
-    en:{"skip":"Skip to content","nav.features":"Features","nav.download":"Download","nav.contact":"Contact","nav.get":"Download",
-      "hero.eyebrow":"The social app for students","hero.t1":"Chat, feed and study.","hero.t2":"One space.",
-      "hero.lead":"Message friends, discover great content and learn 39 subjects with interactive lessons.",
-      "features.kicker":"Features","features.t1":"Everything you need.","features.t2":"Nothing you don't.",
-      "f1.title":"All your chats in one place","f1.text":"Private chats, groups and channels. Voice and video messages, files and reactions.",
-      "f2.title":"The best content in one feed","f2.text":"Posts and short videos from people you follow, plus picks made for you.",
-      "f3.title":"Learning made easy","f3.text":"39 subjects, interactive labs, tests and mistake review.",
-      "f4.title":"Make it your own","f4.text":"A personal profile, gifts, badges and Fazo Premium.",
-      "v1.title":"Secure","v1.text":"Encrypted connections, two-step verification and device control.",
-      "v2.title":"Fast","v2.text":"Messages arrive instantly and media loads quickly.",
-      "v3.title":"Made in Uzbekistan","v3.text":"A local team building for local users.",
-      "cta.t1":"Get Fazo.","cta.text":"Free. For Android and iPhone.",
-      "foot.about":"Chat, feed and study — in one app.","foot.contact":"Contact","foot.address":"Kokand, Fergana region, Uzbekistan",
-      "foot.legal":"Legal","foot.privacy":"Privacy policy","foot.rights":"All rights reserved.","s.get":"Get it on","s.soon":"Coming soon"}};
-  var TITLES={uz:document.title,ru:"Fazo — чаты, лента и учёба в одном приложении",en:"Fazo — chat, feed and study in one app"};
-
-  var tpl=document.getElementById('store-buttons');
-  document.querySelectorAll('[data-stores]').forEach(function(s){s.appendChild(tpl.content.cloneNode(true));});
-  document.querySelectorAll('[data-i18n]').forEach(function(n){T.uz[n.dataset.i18n]=n.textContent;});
-
-  function setLang(l){
-    if(!T[l]) l='uz';
-    document.documentElement.lang=l;
-    document.querySelectorAll('[data-i18n]').forEach(function(n){var v=T[l][n.dataset.i18n]||T.uz[n.dataset.i18n];if(v)n.textContent=v;});
-    document.title=TITLES[l];
-    document.querySelectorAll('.lang button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.lang===l));});
-    try{localStorage.setItem('fazo_lang',l);}catch(e){}
-  }
-  var saved=null;try{saved=localStorage.getItem('fazo_lang');}catch(e){}
-  var q=new URLSearchParams(location.search).get('lang');
-  var nl=(navigator.language||'uz').slice(0,2);
-  setLang(q||saved||(nl==='ru'||nl==='en'?nl:'uz'));
-  document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setLang(b.dataset.lang);});});
-
-  var still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var els=document.querySelectorAll('.reveal');
-  if(still||!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in');});}
-  else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.08,rootMargin:'0px 0px -5% 0px'});
-    els.forEach(function(e){io.observe(e);});}
-
-  // quiet starfield (echoes the app background); static under reduced motion, paused when hidden
-  var c=document.getElementById('stars'),x=c.getContext('2d'),stars=[],dpr=Math.min(window.devicePixelRatio||1,2),raf=0;
-  function size(){c.width=innerWidth*dpr;c.height=innerHeight*dpr;c.style.width=innerWidth+'px';c.style.height=innerHeight+'px';
-    var n=Math.round(innerWidth*innerHeight/9000);stars=[];
-    for(var i=0;i<n;i++)stars.push({x:Math.random()*c.width,y:Math.random()*c.height,r:(Math.random()*.9+.2)*dpr,a:Math.random()*6.28,s:Math.random()*.006+.002});}
-  function draw(){x.clearRect(0,0,c.width,c.height);x.fillStyle='#fff';
-    for(var i=0;i<stars.length;i++){var s=stars[i];if(!still)s.a+=s.s;x.globalAlpha=.25+.35*Math.abs(Math.sin(s.a));x.beginPath();x.arc(s.x,s.y,s.r,0,6.283);x.fill();}
-    if(!still&&!document.hidden)raf=requestAnimationFrame(draw);}
-  size();draw();
-  addEventListener('resize',function(){size();if(still)draw();});
-  document.addEventListener('visibilitychange',function(){cancelAnimationFrame(raf);if(!document.hidden&&!still)draw();});
-})();
-</script>
+<script src="/assets/js/main.js"></script>
+<script type="module" src="/assets/js/scene.js"></script>
 </body>
 </html>
