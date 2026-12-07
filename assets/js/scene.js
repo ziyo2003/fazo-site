@@ -2,7 +2,6 @@
    Real NASA models (public domain, nasa/NASA-3D-Resources), NASA planet maps,
    glowing particle logo, warp intro, bloom + film FX. */
 import * as THREE from 'three';
-import { RoomEnvironment } from '/assets/js/vendor/RoomEnvironment.js';
 import { GLTFLoader } from '/assets/js/vendor/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from '/assets/js/vendor/jsm/loaders/DRACOLoader.js';
 import { EffectComposer } from '/assets/js/vendor/jsm/postprocessing/EffectComposer.js';
@@ -137,11 +136,26 @@ function start() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#000000');
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
   const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 400);
   const SUN = new THREE.Vector3(6, 3.5, 4).normalize();
-  const sun = new THREE.DirectionalLight(0xfff6ee, 4.2); sun.position.copy(SUN).multiplyScalar(10); scene.add(sun);
+  const sun = new THREE.DirectionalLight(0xfff6ee, 4.2); sun.position.copy(SUN).multiplyScalar(10); scene.add(sun, sun.target);
+  // soft self-shadowing on the craft and phones; the shadow box follows the active chapter
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  sun.castShadow = true; sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 40 });
+  sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
+  // environment for reflections: black space, a blinding sun, faint blue earthshine from below, a dim grey haze
+  {
+    const env = new THREE.Scene(); env.background = new THREE.Color(0x000000);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(4, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.96, 0.9).multiplyScalar(40) }));
+    ball.position.copy(SUN).multiplyScalar(40); env.add(ball);
+    const shine = new THREE.Mesh(new THREE.SphereGeometry(45, 48, 24, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.09, 0.18), side: THREE.BackSide }));
+    const haze = new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.012, 0.016), side: THREE.BackSide }));
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(30, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.36, 0.4), side: THREE.DoubleSide }));
+    panel.position.set(-20, 14, 18); panel.lookAt(0, 0, 0); env.add(shine, haze, panel);
+    scene.environment = pmrem.fromScene(env, 0.02).texture;
+  }
   const rim = new THREE.DirectionalLight(0x9fb0d0, 0.35); rim.position.set(-6, 2, -6); scene.add(rim);
   scene.add(new THREE.HemisphereLight(0x8090b0, 0x000000, 0.12));
 
@@ -156,7 +170,7 @@ function start() {
   const uScale = { value: 1 };
 
   /* ---------- helpers ---------- */
-  function model(url, size, rot = [0, 0, 0], env = 0.22) {
+  function model(url, size, rot = [0, 0, 0], env = 1) {
     const holder = new THREE.Group(), pivot = new THREE.Group();
     pivot.rotation.set(...rot); holder.add(pivot);
     gltf.load(url, g => {
@@ -166,7 +180,22 @@ function start() {
       o.scale.setScalar(k); o.position.copy(c).multiplyScalar(-k);
       o.traverse(m => {
         if (!m.isMesh) return;
-        (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => { mt.envMapIntensity = env; if (mt.map) mt.map.anisotropy = 8; });
+        m.castShadow = m.receiveShadow = true;
+        (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => {
+          mt.envMapIntensity = env; if (mt.map) mt.map.anisotropy = 8;
+          if (!mt.color || mt.userData.tuned) return; mt.userData.tuned = true;
+          const c = mt.color.getHSL({});
+          if (!mt.map && c.s > 0.3 && c.h > 0.05 && c.h < 0.17 && c.l > 0.2) {          // gold MLI foil
+            mt.metalness = 1; mt.roughness = 0.28; mt.color.setHSL(0.115, 0.7, 0.52);
+          } else if (!mt.map && c.l < 0.25 && c.h > 0.5 && c.h < 0.78 && c.s > 0.15) { // solar cells
+            mt.metalness = 0.6; mt.roughness = 0.2;
+          } else if (!mt.map && c.s < 0.12 && c.l > 0.4 && c.l < 0.85) {             // silver / aluminium
+            mt.metalness = 0.85; mt.roughness = 0.38;
+          } else {                                                                      // paint, white blankets
+            mt.metalness = Math.min(mt.metalness ?? 0, 0.2); mt.roughness = Math.max(mt.roughness ?? 0.6, 0.55);
+            if (c.l > 0.85) mt.color.multiplyScalar(0.82);
+          }
+        });
       });
       pivot.add(o);
     }, undefined, e => console.warn('model', url, e));
@@ -322,12 +351,60 @@ function start() {
   /* ---------- features: NASA craft + holographic app screen ---------- */
   const SW = 1.18, SH = SW * 1347 / 620;
   const screenGeo = new THREE.PlaneGeometry(SW, SH);
+  const rrect = (w, h, r) => {
+    const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+    sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
+    sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r);
+    sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+    return sh;
+  };
+  // iPhone 15 Pro-like body in natural titanium
+  const PW = SW + 0.08, PH = SH + 0.08, PD = 0.09, PR = 0.2, BEV = 0.018;
+  const titanium = new THREE.MeshPhysicalMaterial({ color: 0xb9b6ae, metalness: 1, roughness: 0.3, envMapIntensity: 1.4 });
+  const frontGlass = new THREE.MeshPhysicalMaterial({ color: 0x020203, metalness: 0, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.2 });
+  const backGlass = new THREE.MeshPhysicalMaterial({ color: 0xa9a69e, metalness: 0.2, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25, envMapIntensity: 1 });
+  const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x050608, metalness: 0.2, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.4 });
+  const blackMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  const phoneGeo = {
+    body: new THREE.ExtrudeGeometry(rrect(PW - BEV * 2, PH - BEV * 2, PR - BEV), { depth: PD - BEV * 2, bevelEnabled: true, bevelThickness: BEV, bevelSize: BEV, bevelSegments: 6, curveSegments: 32 }),
+    front: new THREE.ShapeGeometry(rrect(PW - 0.035, PH - 0.035, PR - 0.02), 32),
+    back: new THREE.ShapeGeometry(rrect(PW - 0.04, PH - 0.04, PR - 0.02), 32),
+    island: new THREE.ShapeGeometry(rrect(SW * 0.3, SH * 0.036, SH * 0.018), 16),
+    bump: new THREE.ExtrudeGeometry(rrect(PW * 0.44, PW * 0.44, 0.1), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3, curveSegments: 16 }),
+    lens: new THREE.CylinderGeometry(0.075, 0.08, 0.035, 40),
+    ringL: new THREE.TorusGeometry(0.08, 0.01, 10, 40),
+    btn: new THREE.BoxGeometry(0.014, 0.2, 0.03)
+  };
+  phoneGeo.body.translate(0, 0, -(PD - BEV * 2) / 2);
+  function iphone(screen) {
+    const ph = new THREE.Group();
+    const body = new THREE.Mesh(phoneGeo.body, titanium);
+    const front = new THREE.Mesh(phoneGeo.front, frontGlass); front.position.z = PD / 2 + 0.0008;
+    const back = new THREE.Mesh(phoneGeo.back, backGlass); back.position.z = -PD / 2 - 0.0008; back.rotation.y = Math.PI;
+    screen.position.z = PD / 2 + 0.002;
+    const island = new THREE.Mesh(phoneGeo.island, blackMat); island.position.set(0, SH / 2 - SH * 0.032, PD / 2 + 0.003);
+    const bump = new THREE.Mesh(phoneGeo.bump, backGlass); bump.rotation.y = Math.PI;
+    const bx = PW / 2 - PW * 0.27, by = PH / 2 - PW * 0.27; bump.position.set(bx, by, -PD / 2);
+    ph.add(body, front, back, screen, island, bump);
+    [[-0.09, 0.09], [0.09, 0.0], [-0.09, -0.09]].forEach(([dx, dy], j) => {
+      const l = new THREE.Mesh(phoneGeo.lens, lensMat); l.rotation.x = Math.PI / 2;
+      l.position.set(bx + (j === 1 ? 0.07 : -0.05), by + dy * 1.15, -PD / 2 - 0.035);
+      const ring = new THREE.Mesh(phoneGeo.ringL, titanium); ring.position.copy(l.position); ring.position.z -= 0.018;
+      ph.add(l, ring);
+    });
+    [[PW / 2, 0.45, 0.32], [-PW / 2, 0.62, 0.12], [-PW / 2, 0.4, 0.2], [-PW / 2, 0.15, 0.2]].forEach(([x, y, h]) => {
+      const b = new THREE.Mesh(phoneGeo.btn, titanium); b.scale.y = h / 0.2; b.position.set(x + Math.sign(x) * 0.004, y * PH / 2, 0); ph.add(b);
+    });
+    ph.traverse(o => { if (o.isMesh && o !== screen && o !== island) { o.castShadow = true; o.receiveShadow = true; } });
+    return ph;
+  }
   const features = MODELS.map(([url, size, rot], i) => {
     const g = new THREE.Group();
     const u = { map: { value: SHOTS[i] }, uReveal: { value: still ? 1 : 0 }, uTime, uAspect: { value: SW / SH } };
     const screen = new THREE.Mesh(screenGeo, new THREE.ShaderMaterial({ vertexShader: SCREEN_VS, fragmentShader: SCREEN_FS, uniforms: u, transparent: true }));
-    const sGroup = new THREE.Group(); sGroup.add(screen);
-    const craft = model(url, size, rot, i === 2 ? 0.08 : 0.22);
+    const sGroup = new THREE.Group(); sGroup.add(iphone(screen));
+    const craft = model(url, size, rot, i === 2 ? 0.6 : 1);
     g.add(sGroup, craft);
     g.userData = { phase: i * 1.7, u, rev: still ? 1 : 0, screen: sGroup, craft };
     scene.add(g);
@@ -342,7 +419,7 @@ function start() {
   /* ---------- finale: Mars horizon, rocket, glowing store logo ---------- */
   const finale = new THREE.Group();
   const mars = planet(T.mars, 14, 0xffffff, '#e0a080', 0.6); mars.position.set(0, -17.2, -9); mars.rotation.set(0.3, 0, 0.1);
-  const rocket = model('/assets/models/saturn-v.glb', 3.1, [0, 0, 0], 0.6);
+  const rocket = model('/assets/models/saturn-v.glb', 3.1, [0, 0, 0], 0.8);
   const PLAY = 'M3.6 1.8c-.3.3-.4.7-.4 1.3v17.8c0 .5.1.9.4 1.2l10-10.1zm13.4 13.6-3.4-3.4L17 8.6l4 2.3c1.1.6 1.1 1.7 0 2.3zM17 15.4 13.6 12 3.6 22.1c.4.4 1 .4 1.7 0zM17 8.6 5.3 1.9c-.7-.4-1.3-.4-1.7 0l10 10.1z';
   const APPLE = 'M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.3-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.6-1-2.5-4Zm-2.5-7.6c.7-.9 1.2-2 1-3.2-1 .1-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4Z';
   const NP = small ? 9000 : 16000;
@@ -506,6 +583,12 @@ function start() {
     camera.lookAt(camT);
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
+    {
+      const act = Math.max(0, Math.min(features.length + 1, Math.round(p)));
+      const tg = act === 0 ? intro : act <= features.length ? features[act - 1] : finale;
+      tg.getWorldPosition(sun.target.position);
+      sun.position.copy(sun.target.position).addScaledVector(SUN, 15);
+    }
     warpLines.position.copy(camera.position); warpLines.quaternion.copy(camera.quaternion);
 
     if (entered) {
