@@ -5,7 +5,7 @@
 
   var T = { uz: {},
     ru: {
-      "skip": "Перейти к содержимому", "nav.features": "Возможности", "nav.download": "Скачать",
+      "skip": "Перейти к содержимому", "gate.enter": "Войти", "gate.silent": "Войти без звука", "gate.hint": "Для лучшего опыта наденьте наушники", "snd": "Звук", "snd.on": "Вкл", "snd.off": "Выкл", "nav.features": "Возможности", "nav.download": "Скачать",
       "tag.app": "Приложение для студентов", "tag.scroll": "Листайте вниз", "hero.label": "Fazo", "hero.t": "Новое пространство для общения, контента и знаний.",
       "hero.sub": "Социальное приложение для студентов — чаты, лента и 39 предметов в одном месте.", "hero.scroll": "Листайте вниз",
       "c1.label": "Чаты", "c1.t": "Все ваши чаты в одном месте",
@@ -22,10 +22,10 @@
       "c4.l1": "Уникальный username и значки", "c4.l2": "Подарки и коллекции", "c4.l3": "Возможности Fazo Premium",
       "dl.label": "Скачать", "dl.t": "Присоединяйтесь к Fazo.", "dl.p": "Бесплатно. Для Android и iPhone.",
       "foot.contact": "Контакты", "foot.company": "Компания", "foot.loc": "Адрес", "foot.address": "Коканд, Ферганская область",
-      "foot.legal": "Документы", "foot.privacy": "Политика конфиденциальности", "s.get": "Доступно в", "s.soon": "Скоро"
+      "foot.legal": "Документы", "foot.privacy": "Политика конфиденциальности", "foot.username": "Получить уникальный username", "s.get": "Скачать", "s.soon": "Скоро"
     },
     en: {
-      "skip": "Skip to content", "nav.features": "Features", "nav.download": "Download",
+      "skip": "Skip to content", "gate.enter": "Enter", "gate.silent": "Enter without sound", "gate.hint": "Headphones recommended", "snd": "Sound", "snd.on": "On", "snd.off": "Off", "nav.features": "Features", "nav.download": "Download",
       "tag.app": "The student app", "tag.scroll": "Scroll down", "hero.label": "Fazo", "hero.t": "A new space for messaging, content and learning.",
       "hero.sub": "The social app for students — chats, a feed and 39 subjects in one place.", "hero.scroll": "Scroll down",
       "c1.label": "Chats", "c1.t": "All your chats in one place",
@@ -42,14 +42,13 @@
       "c4.l1": "Unique usernames and badges", "c4.l2": "Gifts and collections", "c4.l3": "Fazo Premium features",
       "dl.label": "Download", "dl.t": "Join Fazo.", "dl.p": "Free. For Android and iPhone.",
       "foot.contact": "Contact", "foot.company": "Company", "foot.loc": "Location", "foot.address": "Kokand, Fergana region",
-      "foot.legal": "Legal", "foot.privacy": "Privacy policy", "s.get": "Get it on", "s.soon": "Coming soon"
+      "foot.legal": "Legal", "foot.privacy": "Privacy policy", "foot.username": "Get a unique username", "s.get": "Download", "s.soon": "Coming soon"
     }
   };
+  T.uz['snd.on'] = 'Yoniq';
+  var lang = 'uz';
   var TITLES = { uz: document.title, ru: "Fazo — чаты, лента и учёба в одном приложении", en: "Fazo — chat, feed and study in one app" };
 
-  // store buttons
-  var tpl = document.getElementById('store-buttons');
-  document.querySelectorAll('[data-stores]').forEach(function (s) { s.appendChild(tpl.content.cloneNode(true)); });
 
   document.querySelectorAll('[data-i18n]').forEach(function (n) { T.uz[n.dataset.i18n] = n.textContent; });
 
@@ -85,6 +84,7 @@
       n.textContent = v;
     });
     document.title = TITLES[l];
+    lang = l; updateSound();
     document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === l)); });
     updateHud(active);
     try { localStorage.setItem('fazo_lang', l); } catch (e) {}
@@ -148,9 +148,37 @@
   }
   function finish() {
     if (done) return; done = true;
-    html.classList.add('ready'); started = true;
-    chs.forEach(function (c) { if (c.classList.contains('on')) c.querySelectorAll('[data-scr]').forEach(scramble); });
+    html.classList.add('loaded');
+    var b = document.getElementById('enter-sound'); if (b) b.focus({ preventScroll: true });
   }
+  /* ---------- gate / enter ---------- */
+  var entered = false;
+  function enter(sound) {
+    if (entered) return; entered = true;
+    if (sound && window.fazoAudio) { fazoAudio.set(true); fazoAudio.warp(); }
+    html.classList.add('ready'); started = true;
+    dispatchEvent(new CustomEvent('fazo:enter'));
+    setTimeout(function () {
+      chs.forEach(function (c) { if (c.classList.contains('on')) c.querySelectorAll('[data-scr]').forEach(scramble); });
+    }, still ? 0 : 900);
+  }
+  document.getElementById('enter-sound').addEventListener('click', function () { enter(true); });
+  document.getElementById('enter-silent').addEventListener('click', function () { enter(false); });
+
+  /* ---------- sound toggle + UI blips ---------- */
+  var sBtn = document.getElementById('sound-btn'), sState = document.getElementById('snd-state');
+  function updateSound() {
+    sBtn = sBtn || document.getElementById('sound-btn'); sState = sState || document.getElementById('snd-state');
+    if (!sBtn) return;
+    var on = !!(window.fazoAudio && fazoAudio.on);
+    sBtn.setAttribute('aria-pressed', String(on));
+    sState.textContent = (T[lang] || T.uz)[on ? 'snd.on' : 'snd.off'] || T.uz[on ? 'snd.on' : 'snd.off'];
+  }
+  sBtn.addEventListener('click', function () { if (window.fazoAudio) { fazoAudio.toggle(); fazoAudio.blip(true); } });
+  addEventListener('fazo:sound', updateSound);
+  document.querySelectorAll('.hud-nav a, .lang button, .carousel .arrow, .blink, .foot a').forEach(function (el) {
+    el.addEventListener('pointerenter', function () { if (window.fazoAudio) fazoAudio.blip(false); });
+  });
   addEventListener('fazo:progress', function (e) { target = Math.max(target, Math.min(99, e.detail * 100)); });
   addEventListener('fazo:ready', function () { target = 100; });
   addEventListener('fazo:fail', function () { target = 100; });
@@ -161,6 +189,7 @@
     cur = (i + items.length) % items.length;
     items.forEach(function (it, j) { it.classList.toggle('on', j === cur); if (it.tagName === 'A') it.tabIndex = j === cur ? 0 : -1; });
     window.fazoStore = cur;
+    if (window.fazoAudio) fazoAudio.blip(true);
     dispatchEvent(new CustomEvent('fazo:store', { detail: cur }));
   }
   var prev = document.querySelector('.carousel .prev'), next = document.querySelector('.carousel .next');

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fazo — chat, lenta va ta'lim bir joyda</title>
 <meta name="description" content="Fazo — chatlar, lenta va 39 ta fan bo'yicha interaktiv darslar bitta ilovada.">
-<meta name="theme-color" content="#959baa">
+<meta name="theme-color" content="#000000">
 <meta property="og:title" content="Fazo — chat, lenta va ta'lim bir joyda">
 <meta property="og:description" content="Muloqot, kontent va bilim uchun yangi fazo.">
 <meta property="og:image" content="/assets/img/app-icon.png">
@@ -21,41 +21,50 @@
 <body>
 <a class="skip" href="#main" data-i18n="skip">Asosiy qismga o'tish</a>
 
-<div class="loader" id="loader" aria-hidden="true">
+<div class="loader" id="loader">
   <div class="loader-in">
     <div class="loader-bar" id="loader-bar">----------</div>
     <div class="loader-pct"><span id="loader-pct">000</span></div>
+    <div class="gate">
+      <img class="gate-logo" src="/assets/img/fazo-mark.svg" alt="" width="64" height="64">
+      <div class="gate-word">FAZO</div>
+      <button type="button" class="gate-btn" id="enter-sound"><span class="br">[</span><span data-i18n="gate.enter">Kirish</span><span class="br">]</span></button>
+      <button type="button" class="gate-alt" id="enter-silent" data-i18n="gate.silent">Ovozsiz kirish</button>
+      <p class="gate-hint" data-i18n="gate.hint">Eng yaxshi tajriba uchun quloqchin taqing</p>
+    </div>
   </div>
 </div>
 
 <canvas id="gl" aria-hidden="true"></canvas>
 <svg id="tag-lines" aria-hidden="true"></svg>
 <div id="tags" aria-hidden="true">
-  <div class="tag" data-k="0" data-ax="-0.55" data-ay="0.95" data-az="0.4" data-dx="-36" data-dy="-64"><b>FAZO_00</b><span data-i18n="tag.app">Talabalar ilovasi</span></div>
-  <div class="tag" data-k="0" data-ax="0.9" data-ay="0.35" data-az="0.4" data-dx="80" data-dy="-26"><b>LAT 40.53</b><span>LON 70.94</span></div>
-  <div class="tag" data-k="0" data-ax="0.55" data-ay="-0.95" data-az="0.4" data-dx="60" data-dy="70"><b>V 1.0.3</b><span data-i18n="tag.scroll">Pastga suring</span></div>
+  <div class="tag" data-k="0" data-on="planet" data-ax="-0.6" data-ay="1.0" data-az="0.6" data-dx="-40" data-dy="-60"><b>FAZO_00</b><span data-i18n="tag.app">Talabalar ilovasi</span></div>
+  <div class="tag" data-k="0" data-on="planet" data-ax="1.6" data-ay="0.9" data-az="0" data-dx="60" data-dy="-30"><b>ORBIT&nbsp;&nbsp;01</b><span>LAT 40.53 / LON 70.94</span></div>
+  <div class="tag" data-k="0" data-on="astro" data-ax="0.2" data-ay="0.3" data-az="0" data-dx="50" data-dy="-40"><b>EVA_01&nbsp;&nbsp;V 1.0.3</b><span data-i18n="tag.scroll">Pastga suring</span></div>
 
-  <div class="tag" data-k="1" data-ax="-0.55" data-ay="1.2" data-az="1" data-dx="-40" data-dy="-58"><b>FEATURE_01</b><span data-i18n="c1.label">Suhbatlar</span></div>
-  <div class="tag" data-k="1" data-ax="0.7" data-ay="0.2" data-az="1" data-dx="70" data-dy="-20"><b>MSG&nbsp;&nbsp;VOICE</b><span>+ VIDEO</span></div>
-  <div class="tag" data-k="2" data-ax="-0.55" data-ay="1.2" data-az="1" data-dx="-40" data-dy="-58"><b>FEATURE_02</b><span data-i18n="c2.label">Lenta</span></div>
-  <div class="tag" data-k="2" data-ax="0.7" data-ay="0.2" data-az="1" data-dx="70" data-dy="-20"><b>MODE&nbsp;&nbsp;FOR YOU</b><span>+ FOLLOWING</span></div>
-  <div class="tag" data-k="3" data-ax="-0.55" data-ay="1.2" data-az="1" data-dx="-40" data-dy="-58"><b>FEATURE_03</b><span data-i18n="c3.label">Ta'lim</span></div>
-  <div class="tag" data-k="3" data-ax="0.7" data-ay="0.2" data-az="1" data-dx="70" data-dy="-20"><b>SUBJ&nbsp;&nbsp;39</b><span>LANG&nbsp;&nbsp;6</span></div>
-  <div class="tag" data-k="4" data-ax="-0.55" data-ay="1.2" data-az="1" data-dx="-40" data-dy="-58"><b>FEATURE_04</b><span data-i18n="c4.label">Profil</span></div>
-  <div class="tag" data-k="4" data-ax="0.7" data-ay="0.2" data-az="1" data-dx="70" data-dy="-20"><b>PLAN&nbsp;&nbsp;PREMIUM</b><span>+ GIFTS</span></div>
+  <div class="tag" data-k="1" data-on="screen" data-ax="-0.5" data-ay="1.2" data-az="0" data-dx="-40" data-dy="-50"><b>FEATURE_01</b><span data-i18n="c1.label">Suhbatlar</span></div>
+  <div class="tag" data-k="1" data-on="model" data-ax="0.3" data-ay="0.6" data-az="0" data-dx="60" data-dy="-50"><b>MSG&nbsp;&nbsp;VOICE + VIDEO</b><span>SAT TDRS / RELAY</span></div>
+  <div class="tag" data-k="2" data-on="screen" data-ax="-0.5" data-ay="1.2" data-az="0" data-dx="-40" data-dy="-50"><b>FEATURE_02</b><span data-i18n="c2.label">Lenta</span></div>
+  <div class="tag" data-k="2" data-on="model" data-ax="0.3" data-ay="0.6" data-az="0" data-dx="60" data-dy="-50"><b>MODE&nbsp;&nbsp;FOR YOU</b><span>HST / HUBBLE</span></div>
+  <div class="tag" data-k="3" data-on="screen" data-ax="-0.5" data-ay="1.2" data-az="0" data-dx="-40" data-dy="-50"><b>FEATURE_03</b><span data-i18n="c3.label">Ta'lim</span></div>
+  <div class="tag" data-k="3" data-on="model" data-ax="0.3" data-ay="0.6" data-az="0" data-dx="60" data-dy="-50"><b>SUBJ&nbsp;&nbsp;39&nbsp;&nbsp;LANG&nbsp;&nbsp;6</b><span>JWST / WEBB</span></div>
+  <div class="tag" data-k="4" data-on="screen" data-ax="-0.5" data-ay="1.2" data-az="0" data-dx="-40" data-dy="-50"><b>FEATURE_04</b><span data-i18n="c4.label">Profil</span></div>
+  <div class="tag" data-k="4" data-on="model" data-ax="0.3" data-ay="0.6" data-az="0" data-dx="60" data-dy="-50"><b>PLAN&nbsp;&nbsp;PREMIUM</b><span>EMU / ASTRONAUT</span></div>
 </div>
 
 <header class="hud-top">
-  <a class="brand" href="#top" aria-label="Fazo"><img src="/assets/img/fazo-ring.svg" alt="" width="34" height="34"><span>FAZO</span></a>
+  <a class="brand" href="#top" aria-label="Fazo"><img src="/assets/img/fazo-mark.svg" alt="" width="34" height="34"><span>FAZO</span></a>
   <nav class="hud-nav" aria-label="Main">
     <a href="#chats" data-i18n="nav.features">Imkoniyatlar</a>
     <a href="#download" data-i18n="nav.download">Yuklab olish</a>
+    <a href="https://username.fazo.live" target="_blank" rel="noopener">Username ↗</a>
     <div class="lang" role="group" aria-label="Language">
       <button type="button" data-lang="uz">UZ</button><button type="button" data-lang="ru">RU</button><button type="button" data-lang="en">EN</button>
     </div>
   </nav>
 </header>
-<div class="hud-bottom" aria-hidden="true">
+<div class="hud-bottom">
+  <button type="button" class="sound" id="sound-btn" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-i18n="snd">Ovoz</span>: <b id="snd-state" data-i18n="snd.off">O'chiq</b></button>
   <div class="hud-ch"><span id="hud-idx">00</span><span class="sep">/05</span><span id="hud-name">Fazo</span></div>
   <div class="hud-progress"><i id="hud-bar"></i></div>
 </div>
@@ -69,6 +78,7 @@
       <div class="links">
         <a class="blink" href="https://play.google.com/store/apps/details?id=com.fazo.android" target="_blank" rel="noopener">Google Play ↗</a>
         <span class="blink soon">App Store · <span data-i18n="s.soon">Tez orada</span></span>
+        <a class="blink" href="https://username.fazo.live" target="_blank" rel="noopener">username.fazo.live ↗</a>
       </div>
     </div>
   </section>
@@ -120,7 +130,8 @@
       <div class="items" id="store-items">
         <a class="item" data-i="0" href="https://play.google.com/store/apps/details?id=com.fazo.android" target="_blank" rel="noopener"><span class="nm">Google Play</span><small data-i18n="s.get">Yuklab oling</small></a>
         <span class="item soon" data-i="1" aria-disabled="true"><span class="nm">App Store</span><small data-i18n="s.soon">Tez orada</small></span>
-        <a class="item" data-i="2" href="mailto:fazostudy@gmail.com"><span class="nm">Email</span><small>fazostudy@gmail.com</small></a>
+        <a class="item" data-i="2" href="https://username.fazo.live" target="_blank" rel="noopener"><span class="nm">Username</span><small>username.fazo.live</small></a>
+        <a class="item" data-i="3" href="mailto:fazostudy@gmail.com"><span class="nm">Email</span><small>fazostudy@gmail.com</small></a>
       </div>
       <button type="button" class="arrow next" aria-label="Next"><svg viewBox="0 0 60 12" aria-hidden="true"><path d="M0 11h58L48 1"/></svg></button>
     </div>
@@ -131,10 +142,12 @@
   <div><span class="k" data-i18n="foot.contact">Aloqa</span><a href="mailto:fazostudy@gmail.com">fazostudy@gmail.com</a></div>
   <div><span class="k" data-i18n="foot.company">Kompaniya</span><span>«FAZO MZ» MCHJ</span></div>
   <div><span class="k" data-i18n="foot.loc">Manzil</span><span data-i18n="foot.address">Qo'qon, Farg'ona viloyati</span></div>
+  <div><span class="k">Username</span><a href="https://username.fazo.live" target="_blank" rel="noopener" data-i18n="foot.username">Noyob username olish</a></div>
   <div><span class="k" data-i18n="foot.legal">Hujjatlar</span><a href="/security/" data-i18n="foot.privacy">Maxfiylik siyosati</a></div>
   <div class="copy">© 2026 FAZO</div>
 </footer>
 
+<script src="/assets/js/audio.js"></script>
 <script src="/assets/js/main.js"></script>
 <script type="module" src="/assets/js/scene.js"></script>
 </body>
